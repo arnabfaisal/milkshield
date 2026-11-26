@@ -1,0 +1,26 @@
+# Environment & secrets
+.env
+.env.local
+*.pem
+*.key
+
+# Python & ML
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+ml/datasets/
+ml/runs/
+*.pt
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+dist/
+
+# Local OS / DB / Logs
+.DS_Store
+*.log
+pgdata/
