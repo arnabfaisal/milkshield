@@ -25,7 +25,7 @@ services:
     container_name: milkshield-backend
     restart: unless-stopped
     env_file:
-      - .env.example
+      - .env
     environment:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-milkshield}:${POSTGRES_PASSWORD:-milkshield_dev_password_change_me}@db:5432/${POSTGRES_DB:-milkshield_db}
       SYNC_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-milkshield}:${POSTGRES_PASSWORD:-milkshield_dev_password_change_me}@db:5432/${POSTGRES_DB:-milkshield_db}
