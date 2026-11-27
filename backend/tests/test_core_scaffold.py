@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+import base64
 import json
+import random
+from io import BytesIO
 from pathlib import Path
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
+from PIL import Image
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.schema import CreateTable
 
@@ -16,6 +20,19 @@ from app.modules.advisory.constants_scripts import ADVISORY_SCRIPTS
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ADVISORIES_JSON_PATH = REPO_ROOT / "docs" / "contracts" / "advisories.v1.json"
+
+
+def _make_patterned_png_b64(seed: int) -> str:
+    rng = random.Random(seed)
+    img = Image.new("RGB", (64, 64))
+    pixels = [
+        (rng.randint(0, 255), rng.randint(0, 255), rng.randint(0, 255))
+        for _ in range(64 * 64)
+    ]
+    img.putdata(pixels)
+    buf = BytesIO()
+    img.save(buf, format="PNG")
+    return base64.b64encode(buf.getvalue()).decode("ascii")
 
 
 def test_health_endpoints(client: TestClient) -> None:
@@ -171,7 +188,7 @@ def test_verification_ed25519_and_rbac(
         "verdict_tier": "GREEN",
         "damage_pct": 3.0,
         "attestation_mode": "live_camera",
-        "image_b64": "ZmFrZS1saXZlLWNhbWVyYS1mcmFtZQ==",
+        "image_b64": _make_patterned_png_b64(9901),
     }
     assert client.post("/api/v1/verify/issue", json=issue_payload, headers=farmer_headers).status_code == 403
 

@@ -4,15 +4,18 @@ from __future__ import annotations
 
 import base64
 import json
+import random
 from collections.abc import Generator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
+from io import BytesIO
 from unittest.mock import AsyncMock, MagicMock
 from uuid import UUID, uuid4
 
 import jwt
 import pytest
 from fastapi.testclient import TestClient
+from PIL import Image
 from sqlalchemy.exc import OperationalError
 
 from app.core.config import get_settings
@@ -356,6 +359,16 @@ def test_cross_role_403_enforcement_matrix(
     feed_mill_headers: dict[str, str],
     admin_headers: dict[str, str],
 ) -> None:
+    def _png(seed: int) -> str:
+        rng = random.Random(seed)
+        img = Image.new("RGB", (64, 64))
+        img.putdata(
+            [(rng.randint(0, 255), rng.randint(0, 255), rng.randint(0, 255)) for _ in range(4096)]
+        )
+        buf = BytesIO()
+        img.save(buf, format="PNG")
+        return base64.b64encode(buf.getvalue()).decode("ascii")
+
     lab_payload = {"assay_type": "ELISA", "measured_afm1_ng_l": 122.0}
     alert_payload = {"union_ids": ["shahjadpur"], "script_id": "MS_RED_01"}
     passport_payload = {
@@ -365,7 +378,7 @@ def test_cross_role_403_enforcement_matrix(
         "verdict_tier": "GREEN",
         "damage_pct": 2.5,
         "attestation_mode": "live_camera",
-        "image_b64": "ZmFrZS1saXZlLWNhbWVyYS1mcmFtZQ==",
+        "image_b64": _png(9910),
     }
 
     # Unauthenticated -> 401 on all protected routes
@@ -441,18 +454,20 @@ def test_cross_role_403_enforcement_matrix(
         == 201
     )
 
-    # Processor & Cooperative blocked from issuing feed-mill commercial passports (403)
-    assert (
-        isolated_client.post(
-            "/api/v1/verify/issue", json=passport_payload, headers=processor_headers
-        ).status_code
-        == 403
-    )
+    # Cooperative blocked from issuing commercial passports (403); Processor & Admin allowed (201)
     assert (
         isolated_client.post(
             "/api/v1/verify/issue", json=passport_payload, headers=cooperative_headers
         ).status_code
         == 403
+    )
+    assert (
+        isolated_client.post(
+            "/api/v1/verify/issue",
+            json={**passport_payload, "lot_id": "MS-BD-2026-9911", "image_b64": _png(9911)},
+            headers=processor_headers,
+        ).status_code
+        == 201
     )
 
     # Processor & Cooperative & Admin allowed on scoped dashboard endpoints
@@ -472,7 +487,9 @@ def test_cross_role_403_enforcement_matrix(
     )
     assert (
         isolated_client.post(
-            "/api/v1/verify/issue", json=passport_payload, headers=admin_headers
+            "/api/v1/verify/issue",
+            json={**passport_payload, "lot_id": "MS-BD-2026-9912", "image_b64": _png(9912)},
+            headers=admin_headers,
         ).status_code
         == 201
     )

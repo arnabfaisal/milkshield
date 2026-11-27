@@ -12,7 +12,7 @@ from app.modules.verification.schemas import (
     PassportVerifyResponse,
     RedTeamSimulateRequest,
 )
-from app.modules.verification.service import MockVerificationService, get_verification_service
+from app.modules.verification.service import VerificationService, get_verification_service
 
 router = APIRouter(prefix="/api/v1/verify", tags=["verification"])
 
@@ -20,8 +20,8 @@ router = APIRouter(prefix="/api/v1/verify", tags=["verification"])
 @router.post("/issue", response_model=LotPassportResponse, status_code=status.HTTP_201_CREATED)
 async def issue_lot_passport(
     payload: PassportIssueRequest,
-    actor: AuthenticatedUser = Depends(require_roles("feed_mill", "admin")),
-    service: MockVerificationService = Depends(get_verification_service),
+    actor: AuthenticatedUser = Depends(require_roles("feed_mill", "processor", "admin")),
+    service: VerificationService = Depends(get_verification_service),
 ) -> LotPassportResponse:
     """Issue a cryptographically signed MilkShield-checked lot passport."""
     return await service.issue_lot_passport(payload, actor)
@@ -31,7 +31,7 @@ async def issue_lot_passport(
 async def simulate_redteam(
     payload: RedTeamSimulateRequest,
     actor: AuthenticatedUser = Depends(require_roles("feed_mill", "processor", "admin")),
-    service: MockVerificationService = Depends(get_verification_service),
+    service: VerificationService = Depends(get_verification_service),
 ) -> PassportVerifyResponse:
     """Run non-destructive red-team pHash replay or Ed25519 tamper verification check."""
     return await service.simulate_redteam_check(payload, actor)
@@ -40,7 +40,7 @@ async def simulate_redteam(
 @router.get("/{lot_id}", response_model=PassportVerifyResponse)
 async def verify_lot_passport(
     lot_id: str,
-    service: MockVerificationService = Depends(get_verification_service),
+    service: VerificationService = Depends(get_verification_service),
 ) -> PassportVerifyResponse:
     """Public QR endpoint verifying Ed25519 signature and pHash ledger digest."""
     return await service.verify_lot_passport(lot_id)
