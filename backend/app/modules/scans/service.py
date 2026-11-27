@@ -13,7 +13,7 @@ from app.modules.scans.schemas import (
     ScanCreateRequest,
     ScanResponse,
 )
-from app.modules.weather.service import MockWeatherService, get_weather_service
+from app.modules.weather.service import WeatherService, get_weather_service
 
 
 class MockScanService:
@@ -24,7 +24,7 @@ class MockScanService:
 
     def __init__(
         self,
-        weather_service: MockWeatherService,
+        weather_service: WeatherService,
         kinetics_service: MockKineticsService,
         advisory_service: AdvisoryService,
     ) -> None:

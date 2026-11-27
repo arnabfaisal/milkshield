@@ -20,7 +20,7 @@
 | `docs/ARCHITECTURE.md` & `UI_SPEC.md` | Tech Lead | Approved Baseline | N/A | Locked with ADR-005..008 |
 | `core-scaffold` (Milestone 0 / Phase 1) | Tech Lead | Complete | Yes | Docker Compose, `.env.example`, Alembic `0001`, Pydantic/Zod contracts, ONNX/GeoJSON/`.ogg` fixtures, Mock adapters |
 | `backend/auth` (JWT + RBAC) | Dev A | Scaffold + Mock Ready | Baseline | `models.py`, `schemas.py`, `MockAuthService`, `require_roles` (`TODO(phase-2)` live PyJWT) |
-| `backend/weather` (Open-Meteo + Cache) | Dev A | Scaffold + Mock Ready | Baseline | `DairyUnion` PostGIS + `WeatherCache` models, `MockWeatherService` (`TODO(phase-2)` ERA5 client) |
+| `backend/weather` (Open-Meteo + Cache) | Dev A | Complete | Yes | `client.py` (async `httpx` ERA5 + Forecast), `repository.py` (PostGIS centroid + 6h `WeatherCache`), `service.py` (`past_days` gap-stitching, `incomplete_weather` abstention, 06:00 BST scheduler), `router.py` |
 | `backend/kinetics` (*A. flavus* + AFM1) | Dev A | Scaffold + Mock Ready | Baseline | `constants.py`, `schemas.py`, `MockKineticsService` (`TODO(phase-2)` SciPy hourly model) |
 | `backend/advisory` (Bangla Rule Engine) | Dev B | Complete | Yes | Deterministic rules + `constants_scripts.py` synced with `docs/contracts/advisories.v1.json` |
 | `backend/scans` (Anonymous Sync + Privacy) | Dev B | Scaffold + Mock Ready | Baseline | `FeedScan` model, `MockScanService` (`TODO(phase-2)` PostGIS persistence & rate limiting) |
@@ -38,7 +38,18 @@
 - **Frontend Verification:** `npx tsc --noEmit` (`0` errors), `npm test` (Vitest: `4 passed`), `npm run build` (Next.js production build: 9/9 routes compiled).
 - **Live Health & Asset Checks:** Booted `uvicorn app.main:app` (`:8011`) and `next start` (`:3011`) locally; verified `200 OK` on `/health`, `/api/v1/health`, `/api/v1/advisories/registry`, `/api/v1/verify/MS-BD-2026-8841`, `/api/health`, `/farmer`, `/dashboard`, `/verify`, `/models/yolov11n_maize_int8.onnx`, `/audio/bn/red_01.ogg`, and `/geo/bd_dairy_belt.geojson`.
 
+## Milestone 1 Verification Log — `backend/weather` (2026-11-27)
+- **Implemented Files:** `backend/app/modules/weather/client.py`, `backend/app/modules/weather/repository.py`, `backend/app/modules/weather/service.py`, `backend/app/modules/weather/router.py`, `backend/tests/test_weather.py` (plus `WeatherService` type updates in `backend/app/modules/kinetics/router.py` and `backend/app/modules/scans/service.py`).
+- **Behavior Verified:**
+  - Async `httpx` Open-Meteo ERA5 Archive + Forecast (`past_days`) client with UTC normalization and bounds/null filtering.
+  - Zero-gap ERA5-to-Forecast stitching (`stitch_hourly_series`), 6-hour union-level PostgreSQL `weather_cache` hit & TTL expiry, and `06:00 BST` (`Asia/Dhaka`) `APScheduler` job setup.
+  - Fail-safe `status="incomplete_weather"` on archive 503, forecast timeout, timestamp gaps, or unknown unions — verified downstream with `MockKineticsService` + `AdvisoryService` to yield `ABSTAIN` (`MS_ABSTAIN_WEATHER_01`) and never `GREEN`.
+  - RBAC-protected `POST /api/v1/weather/refresh` (`401` unauthenticated, `403` farmer, `200` processor).
+- **Executed Commands:**
+  - `./.venv/bin/pytest backend/tests -v` → **19 passed** (`6` core scaffold + `13` weather unit, mocked-HTTP, repository, and FastAPI router tests) in `0.53s`.
+  - `./.venv/bin/ruff check backend` → **All checks passed!** (`0` errors).
+
 ## Known Issues & Limitations
 - Initial prototype (`docs/reference-ui/milkshield_demo.html`) uses simulated inference; Phase 1–2 ships a valid runnable `yolov11n_maize_int8.onnx` artifact for E2E `onnxruntime-web` verification, to be swapped with Colab/Kaggle-trained White Maize weights without code changes.
 - **Docker Daemon Socket Permissions:** In the current dev host session, `/var/run/docker.sock` returned `permission denied` (`srw-rw---- 1 nobody nobody`), so live PostgreSQL+PostGIS container boot (`docker compose up --build`) could not be executed from this environment and remains pending host Docker group access (`docker compose up --build` + `alembic upgrade head` + `python -m app.db.seed_unions`). All services were verified via `docker compose config`, `alembic upgrade head --sql`, and live local `uvicorn` + `next start` runs.
-- Phase 1 domain services (`auth`, `weather`, `kinetics`, `scans`, `dashboard`, `verification`) run via deterministic `Mock*Service` adapters marked `TODO(phase-2)` until Milestone 1 live implementations are completed.
+- Remaining Phase 1 domain services (`auth`, `kinetics`, `scans`, `dashboard`, `verification`) run via deterministic `Mock*Service` adapters marked `TODO(phase-2)` until their Milestone 1 live implementations are completed. (Weather caching uses PostgreSQL `weather_cache` without Redis per `docker-compose.yml` and `pyproject.toml`, and degrades gracefully to seed union centroids when Postgres is offline in local/test runs.)
