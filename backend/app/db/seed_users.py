@@ -11,9 +11,12 @@ from sqlalchemy import select
 
 from app.core.config import get_settings
 from app.core.database import get_session_factory
+from app.db.base import import_all_models
 from app.modules.auth.models import User
 from app.modules.auth.schemas import RoleEnum
 from app.modules.auth.security import hash_password
+
+import_all_models()
 
 
 @dataclass(frozen=True)
@@ -104,6 +107,7 @@ async def seed_dev_users(*, password: str | None = None, rounds: int = 12) -> in
             "Refusing to seed default dev passwords when ENVIRONMENT=production."
         )
 
+    import_all_models()
     effective_password = password or settings.dev_seed_password
     pw_hash = cached_dev_password_hash(effective_password, rounds=rounds)
 

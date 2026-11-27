@@ -9,7 +9,10 @@ from geoalchemy2.elements import WKTElement
 from sqlalchemy import select
 
 from app.core.database import get_session_factory
+from app.db.base import import_all_models
 from app.modules.weather.models import DairyUnion
+
+import_all_models()
 
 
 @dataclass(frozen=True)

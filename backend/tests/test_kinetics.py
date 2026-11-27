@@ -21,7 +21,8 @@ from app.modules.kinetics.service import (
     compute_thermal_suitability,
     compute_water_activity_suitability,
 )
-from app.modules.scans.service import MockScanService, get_scan_service
+from app.modules.scans.repository import InMemoryScanRepository
+from app.modules.scans.service import ScanService, get_scan_service
 from app.modules.weather.schemas import HourlyClimatePoint, UnionWeatherSeries
 from app.modules.weather.service import get_weather_service
 
@@ -435,10 +436,11 @@ def test_kinetics_router_and_scans_end_to_end() -> None:
     app = create_app()
     stub_weather = StubWeatherService()
     app.dependency_overrides[get_weather_service] = lambda: stub_weather
-    app.dependency_overrides[get_scan_service] = lambda: MockScanService(
+    app.dependency_overrides[get_scan_service] = lambda: ScanService(
         weather_service=stub_weather,  # type: ignore[arg-type]
         kinetics_service=KineticsService(),
         advisory_service=AdvisoryService(),
+        repository=InMemoryScanRepository(),
     )
 
     with TestClient(app) as test_client:

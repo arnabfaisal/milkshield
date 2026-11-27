@@ -20,7 +20,8 @@ from app.main import create_app
 from app.modules.advisory.service import AdvisoryService
 from app.modules.kinetics.schemas import KineticsInput
 from app.modules.kinetics.service import KineticsService
-from app.modules.scans.service import MockScanService, get_scan_service
+from app.modules.scans.repository import InMemoryScanRepository
+from app.modules.scans.service import ScanService, get_scan_service
 from app.modules.weather.client import (
     OpenMeteoClient,
     OpenMeteoClientError,
@@ -491,10 +492,11 @@ def weather_wired_client() -> Generator[tuple[TestClient, InMemoryWeatherReposit
     )
     app = create_app()
     app.dependency_overrides[get_weather_service] = lambda: weather_service
-    app.dependency_overrides[get_scan_service] = lambda: MockScanService(
+    app.dependency_overrides[get_scan_service] = lambda: ScanService(
         weather_service=weather_service,
         kinetics_service=KineticsService(),
         advisory_service=AdvisoryService(),
+        repository=InMemoryScanRepository(),
     )
     with TestClient(app) as test_client:
         yield test_client, repo
@@ -547,10 +549,11 @@ def test_scans_endpoint_with_live_weather_outage_abstains(
     )
     app = create_app()
     app.dependency_overrides[get_weather_service] = lambda: outage_weather
-    app.dependency_overrides[get_scan_service] = lambda: MockScanService(
+    app.dependency_overrides[get_scan_service] = lambda: ScanService(
         weather_service=outage_weather,
         kinetics_service=KineticsService(),
         advisory_service=AdvisoryService(),
+        repository=InMemoryScanRepository(),
     )
 
     with TestClient(app) as test_client:

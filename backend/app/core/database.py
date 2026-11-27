@@ -33,9 +33,12 @@ def get_engine() -> AsyncEngine:
 
 
 def get_session_factory() -> async_sessionmaker[AsyncSession]:
-    """Lazily initialize the async session maker."""
+    """Lazily initialize the async session maker with all ORM mappers registered."""
     global _session_factory
     if _session_factory is None:
+        from app.db.base import import_all_models
+
+        import_all_models()
         _session_factory = async_sessionmaker(
             bind=get_engine(),
             class_=AsyncSession,

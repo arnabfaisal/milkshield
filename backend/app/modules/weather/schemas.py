@@ -30,3 +30,12 @@ class WeatherRefreshSummary(BaseModel):
     refreshed_unions: int = Field(ge=0)
     incomplete_unions: int = Field(ge=0)
     refreshed_at_utc: datetime
+
+
+class UnionCentroidCoordinates(BaseModel):
+    """Village-snapped WGS84 centroid coordinates for a registered dairy union."""
+
+    union_id: str = Field(min_length=1, max_length=64)
+    latitude: float = Field(ge=-90.0, le=90.0)
+    longitude: float = Field(ge=-180.0, le=180.0)
+

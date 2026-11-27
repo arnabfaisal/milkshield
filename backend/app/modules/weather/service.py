@@ -18,6 +18,7 @@ from app.modules.weather.repository import (
 )
 from app.modules.weather.schemas import (
     HourlyClimatePoint,
+    UnionCentroidCoordinates,
     UnionWeatherSeries,
     WeatherRefreshSummary,
 )
@@ -280,6 +281,17 @@ class WeatherService:
     async def union_exists(self, union_id: str) -> bool:
         """Return True if the given dairy union_id exists in the union registry."""
         return (await self._repo.get_union_centroid(union_id)) is not None
+
+    async def get_union_coordinates(self, union_id: str) -> UnionCentroidCoordinates | None:
+        """Return village-snapped WGS84 coordinates for a registered dairy union."""
+        centroid = await self._repo.get_union_centroid(union_id)
+        if centroid is None:
+            return None
+        return UnionCentroidCoordinates(
+            union_id=centroid.union_id,
+            latitude=centroid.latitude,
+            longitude=centroid.longitude,
+        )
 
 
 def create_weather_scheduler(service: WeatherService | None = None) -> AsyncIOScheduler:

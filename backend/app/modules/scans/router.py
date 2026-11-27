@@ -11,7 +11,7 @@ from app.modules.scans.schemas import (
     ScanCreateRequest,
     ScanResponse,
 )
-from app.modules.scans.service import MockScanService, get_scan_service
+from app.modules.scans.service import ScanService, get_scan_service
 
 router = APIRouter(prefix="/api/v1/scans", tags=["scans"])
 
@@ -24,7 +24,7 @@ def _resolve_rate_limiter(request: Request) -> SlidingWindowRateLimiter | None:
 async def create_scan(
     payload: ScanCreateRequest,
     request: Request,
-    service: MockScanService = Depends(get_scan_service),
+    service: ScanService = Depends(get_scan_service),
 ) -> ScanResponse:
     """Submit a farmer feed scan (anonymous device_client_id + valid union_id, zero PII)."""
     client_ip = request.client.host if request.client else "127.0.0.1"
@@ -39,7 +39,7 @@ async def create_scan(
 async def sync_offline_scans(
     payload: BatchSyncRequest,
     request: Request,
-    service: MockScanService = Depends(get_scan_service),
+    service: ScanService = Depends(get_scan_service),
 ) -> BatchSyncResponse:
     """Idempotently batch-sync queued offline farmer scans."""
     client_ip = request.client.host if request.client else "127.0.0.1"

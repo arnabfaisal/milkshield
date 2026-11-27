@@ -754,3 +754,14 @@ async def test_postgres_user_repository_and_production_guardrails(
             await seed_dev_users()
     finally:
         get_settings.cache_clear()
+
+
+def test_seed_users_registers_all_orm_mappers_no_referenced_table_error() -> None:
+    """Ensure importing seed_users registers DairyUnion and all FK targets in Base.metadata."""
+    import app.db.seed_users  # noqa: F401
+    from app.db.base import Base
+
+    table_names = [table.name for table in Base.metadata.sorted_tables]
+    assert "dairy_unions" in table_names
+    assert "users" in table_names
+    assert table_names.index("dairy_unions") < table_names.index("users")
