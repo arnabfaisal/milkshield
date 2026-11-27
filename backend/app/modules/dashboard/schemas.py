@@ -5,23 +5,27 @@ from __future__ import annotations
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.modules.advisory.schemas import AdvisoryTier, ScriptId
 from app.modules.kinetics.schemas import AssayType
 
 
 class VillageRiskSummary(BaseModel):
+    """Privacy-preserving union-level risk summary for Leaflet map & testing queue."""
+
     union_id: str
     name_en: str
     district: str
     latitude: float
     longitude: float
     smallholder_count: int = Field(ge=0)
+    scan_count: int = Field(default=0, ge=0)
     mean_damage_pct: float = Field(ge=0.0, le=100.0)
     mean_rh_pct: float = Field(ge=0.0, le=100.0)
     mean_temp_c: float
     projected_afm1_ng_l: float = Field(ge=0.0)
+    calibration_factor: float = Field(default=1.0, gt=0.0)
     risk_tier: AdvisoryTier
     recommended_action: str
     last_lab_note: str
@@ -41,8 +45,24 @@ class DashboardOverviewResponse(BaseModel):
 
 
 class LabResultCreate(BaseModel):
+    """Payload for recalibrating a specific union via accredited lab assay."""
+
+    model_config = ConfigDict(extra="forbid")
+
     assay_type: AssayType
     measured_afm1_ng_l: float = Field(ge=0.0, le=5000.0)
+    notes: str | None = Field(default=None, max_length=280)
+
+
+class LabRecordCreate(BaseModel):
+    """Payload for POST /api/v1/dashboard/lab-records lab ELISA/Strip/HPLC ingestion."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    union_id: str = Field(min_length=1, max_length=64)
+    assay_type: AssayType
+    measured_afm1_ng_l: float = Field(ge=0.0, le=5000.0)
+    notes: str | None = Field(default=None, max_length=280)
 
 
 class LabCalibrationRecord(BaseModel):
@@ -52,6 +72,8 @@ class LabCalibrationRecord(BaseModel):
     recorded_by: UUID
     assay_type: AssayType
     measured_afm1_ng_l: float = Field(ge=0.0, le=5000.0)
+    calibration_factor: float = Field(default=1.0, gt=0.0)
+    notes: str | None = None
     recorded_at_utc: datetime
 
 
@@ -60,6 +82,8 @@ class LabRecordsResponse(BaseModel):
 
 
 class AlertDispatchRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     union_ids: list[str] = Field(min_length=1, max_length=50)
     script_id: ScriptId
 
@@ -67,11 +91,72 @@ class AlertDispatchRequest(BaseModel):
 class AlertDispatchEntry(BaseModel):
     dispatch_id: UUID
     union_id: str
+    org_id: UUID | None = None
+    dispatched_by: UUID | None = None
     script_id: ScriptId
     recipients_count: int = Field(ge=0)
+    bangla_text: str = ""
+    audio_asset_path: str = ""
     dispatched_at_utc: datetime
 
 
 class AlertDispatchResponse(BaseModel):
     total_recipients: int = Field(ge=0)
     dispatches: list[AlertDispatchEntry]
+
+
+class AlertDispatchesResponse(BaseModel):
+    dispatches: list[AlertDispatchEntry]
+
+
+# ---------------------------------------------------------------------------
+# Internal repository DTOs (strict boundary between service and repository)
+# ---------------------------------------------------------------------------
+
+
+class UnionMetadata(BaseModel):
+    union_id: str
+    name_en: str
+    district: str
+    smallholder_count: int = Field(ge=0)
+    latitude: float
+    longitude: float
+    calibration_factor: float = Field(default=1.0, gt=0.0)
+
+
+class UnionAggregateRow(BaseModel):
+    """PostGIS GROUP BY union_id aggregation row (zero farmer PII or device IDs)."""
+
+    union_id: str
+    name_en: str
+    district: str
+    smallholder_count: int = Field(ge=0)
+    latitude: float
+    longitude: float
+    union_calibration_factor: float = Field(default=1.0, gt=0.0)
+    total_scan_count: int = Field(default=0, ge=0)
+    valid_scan_count: int = Field(default=0, ge=0)
+    avg_damage_pct: float | None = None
+    avg_projected_afm1_ng_l: float | None = None
+    cached_temp_c: float | None = None
+    cached_rh_pct: float | None = None
+
+
+class LabCalibrationPersistenceInput(BaseModel):
+    union_id: str
+    org_id: UUID | None = None
+    recorded_by: UUID
+    assay_type: AssayType
+    measured_afm1_ng_l: float = Field(ge=0.0, le=5000.0)
+    calibration_factor: float = Field(gt=0.0)
+    notes: str | None = None
+    recorded_at_utc: datetime
+
+
+class AlertDispatchPersistenceInput(BaseModel):
+    union_id: str
+    org_id: UUID | None = None
+    dispatched_by: UUID
+    script_id: ScriptId
+    recipients_count: int = Field(ge=0)
+    dispatched_at_utc: datetime
