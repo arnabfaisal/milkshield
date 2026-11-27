@@ -14,12 +14,14 @@ from uuid import UUID, uuid4
 import jwt
 import pytest
 from fastapi.testclient import TestClient
+from google.auth.exceptions import TransportError
 from PIL import Image
 from sqlalchemy.exc import OperationalError
 
-from app.core.config import get_settings
+from app.core.config import Settings, get_settings
 from app.core.exceptions import DomainRateLimitError, DomainUnauthorizedError
 from app.db.seed_users import DEV_DEMO_USERS, seed_dev_users
+from app.modules.auth.google_identity import GoogleTokenVerifier
 from app.modules.auth.models import User
 from app.modules.auth.rate_limit import SlidingWindowRateLimiter
 from app.modules.auth.repository import (
@@ -27,6 +29,7 @@ from app.modules.auth.repository import (
     PostgresUserRepository,
     UserRecord,
 )
+from app.modules.auth.router import get_google_token_verifier
 from app.modules.auth.schemas import AuthenticatedUser, LoginRequest, RefreshRequest
 from app.modules.auth.security import hash_password, verify_password
 from app.modules.auth.service import AuthService, get_auth_service
@@ -60,6 +63,27 @@ def _scan_payload(
 def isolated_client(client: TestClient) -> TestClient:
     """Alias the shared fast, in-memory API client for auth integration tests."""
     return client
+
+
+def _configure_google_login(
+    client: TestClient,
+    verifier: GoogleTokenVerifier,
+    *,
+    client_id: str = "milkshield-test-google-client",
+    users: list[UserRecord] | None = None,
+) -> None:
+    auth = AuthService(
+        repository=InMemoryUserRepository(users=users),
+        secret_key="google-auth-test-secret-at-least-32-bytes",
+        environment="test",
+    )
+    client.app.dependency_overrides[get_auth_service] = lambda: auth  # type: ignore[union-attr]
+    client.app.dependency_overrides[get_settings] = (  # type: ignore[union-attr]
+        lambda: Settings(google_client_id=client_id)
+    )
+    client.app.dependency_overrides[get_google_token_verifier] = (  # type: ignore[union-attr]
+        lambda: verifier
+    )
 
 
 def test_bcrypt_password_hashing_and_edge_cases() -> None:
@@ -152,6 +176,159 @@ def test_login_rejects_wrong_password_unknown_user_and_inactive_user(
         json={"identifier": "disabled@milkshield.bd", "password": "ValidPass!23"},
     )
     assert inactive_resp.status_code == 401
+
+
+def test_google_login_issues_scoped_milkshield_tokens_for_verified_registered_email(
+    isolated_client: TestClient,
+) -> None:
+    def verifier(token: str, audience: str) -> dict[str, object]:
+        assert token == "verified-google-token"
+        assert audience == "milkshield-test-google-client"
+        return {
+            "email": " PROCESSOR@MILKSHIELD.BD ",
+            "email_verified": True,
+            "role": "admin",
+            "union_id": "attacker-controlled",
+        }
+
+    _configure_google_login(isolated_client, verifier)
+    response = isolated_client.post(
+        "/api/v1/auth/google",
+        json={"id_token": "verified-google-token"},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["token_type"] == "bearer"
+    assert body["access_token"]
+    assert body["refresh_token"]
+    assert body["user"]["identifier"] == "processor@milkshield.bd"
+    assert body["user"]["role"] == "processor"
+    assert body["user"]["union_id"] is None
+    assert body["user"]["scoped_union_ids"] == [
+        "shahjadpur",
+        "bera",
+        "savar",
+        "sirajdikhan",
+        "patiya",
+        "sherpur",
+    ]
+
+    me_response = isolated_client.get(
+        "/api/v1/auth/me",
+        headers={"Authorization": f"Bearer {body['access_token']}"},
+    )
+    assert me_response.status_code == 200
+    assert me_response.json()["role"] == "processor"
+    assert me_response.json()["union_id"] is None
+    assert me_response.json()["scoped_union_ids"] == body["user"]["scoped_union_ids"]
+
+
+def test_google_login_rejects_unverified_email(isolated_client: TestClient) -> None:
+    _configure_google_login(
+        isolated_client,
+        lambda _token, _audience: {
+            "email": "processor@milkshield.bd",
+            "email_verified": False,
+        },
+    )
+
+    response = isolated_client.post(
+        "/api/v1/auth/google",
+        json={"id_token": "unverified-google-token"},
+    )
+
+    assert response.status_code == 401
+
+
+@pytest.mark.parametrize(
+    "email",
+    ["unknown@milkshield.bd", "farmer@milkshield.bd"],
+)
+def test_google_login_rejects_unregistered_and_non_institutional_accounts(
+    isolated_client: TestClient,
+    email: str,
+) -> None:
+    _configure_google_login(
+        isolated_client,
+        lambda _token, _audience: {"email": email, "email_verified": True},
+    )
+
+    response = isolated_client.post(
+        "/api/v1/auth/google",
+        json={"id_token": "registered-status-google-token"},
+    )
+
+    assert response.status_code == 403
+
+
+def test_google_login_rejects_inactive_account(isolated_client: TestClient) -> None:
+    inactive_user = UserRecord(
+        user_id=uuid4(),
+        identifier="disabled@milkshield.bd",
+        password_hash="unused",
+        role="processor",
+        union_id=None,
+        org_id=uuid4(),
+        scoped_union_ids=("shahjadpur",),
+        is_active=False,
+    )
+    _configure_google_login(
+        isolated_client,
+        lambda _token, _audience: {
+            "email": "disabled@milkshield.bd",
+            "email_verified": True,
+        },
+        users=[inactive_user],
+    )
+
+    response = isolated_client.post(
+        "/api/v1/auth/google",
+        json={"id_token": "inactive-google-token"},
+    )
+
+    assert response.status_code == 403
+
+
+def test_google_login_rejects_invalid_token_and_reports_missing_configuration(
+    isolated_client: TestClient,
+) -> None:
+    def invalid_verifier(_token: str, _audience: str) -> dict[str, object]:
+        raise ValueError("invalid signature")
+
+    _configure_google_login(isolated_client, invalid_verifier)
+    invalid_response = isolated_client.post(
+        "/api/v1/auth/google",
+        json={"id_token": "invalid-google-token"},
+    )
+    assert invalid_response.status_code == 401
+
+    _configure_google_login(
+        isolated_client,
+        lambda _token, _audience: {"email": "processor@milkshield.bd", "email_verified": True},
+        client_id="",
+    )
+    unconfigured_response = isolated_client.post(
+        "/api/v1/auth/google",
+        json={"id_token": "verified-google-token"},
+    )
+    assert unconfigured_response.status_code == 503
+
+
+def test_google_login_maps_verifier_transport_failure_to_503(
+    isolated_client: TestClient,
+) -> None:
+    def unavailable_verifier(_token: str, _audience: str) -> dict[str, object]:
+        raise TransportError("Google certificate service unavailable")
+
+    _configure_google_login(isolated_client, unavailable_verifier)
+
+    response = isolated_client.post(
+        "/api/v1/auth/google",
+        json={"id_token": "verified-google-token"},
+    )
+
+    assert response.status_code == 503
 
 
 def test_jwt_expiry_tampering_wrong_secret_alg_none_and_token_type_confusion(

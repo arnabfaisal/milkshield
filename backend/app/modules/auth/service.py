@@ -40,6 +40,7 @@ _INSECURE_PLACEHOLDER_SECRETS = frozenset(
         "replace_with_32_byte_random_secret_in_production",
     }
 )
+_GOOGLE_ALLOWED_ROLES = frozenset({"cooperative", "processor", "feed_mill", "admin"})
 _NIL_UUID = UUID(int=0)
 
 
@@ -139,6 +140,18 @@ class AuthService:
             or not verify_password(payload.password, user_rec.password_hash)
         ):
             raise DomainUnauthorizedError("Invalid credentials")
+        return self.issue_token_pair(user_rec.to_authenticated_user())
+
+    async def authenticate_google_user(self, email: str) -> TokenPair:
+        """Issue a MilkShield session for an active, registered institutional email."""
+        normalized_email = email.strip().lower()
+        user_rec = await self._repo.get_by_identifier(normalized_email)
+        if (
+            user_rec is None
+            or not user_rec.is_active
+            or user_rec.role not in _GOOGLE_ALLOWED_ROLES
+        ):
+            raise DomainForbiddenError("Google email is not authorized for operator access")
         return self.issue_token_pair(user_rec.to_authenticated_user())
 
     def verify_access_token(self, token: str) -> AuthenticatedUser:

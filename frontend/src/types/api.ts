@@ -74,6 +74,11 @@ export const LoginRequestSchema = z.object({
 });
 export type LoginRequest = z.infer<typeof LoginRequestSchema>;
 
+export const GoogleLoginRequestSchema = z.object({
+  id_token: z.string().min(1).max(8192),
+});
+export type GoogleLoginRequest = z.infer<typeof GoogleLoginRequestSchema>;
+
 export const RefreshRequestSchema = z.object({
   refresh_token: z.string().min(16),
 });

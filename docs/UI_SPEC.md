@@ -83,6 +83,7 @@
 
 - **Sticky Header:** `sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200`.
 - **3-Surface Tab Switcher:** Segmented pill bar (`bg-slate-100 p-1 rounded-xl border border-slate-200`) routing between `/farmer`, `/dashboard`, and `/verify`.
+- **Operator Auth State:** Anonymous visitors see the existing `Sign-In` link. An authenticated operator sees their MilkShield identifier and a compact role badge, plus a `Sign Out` action; all navigation and auth actions retain `min-h-[52px]` touch targets and the existing slate/emerald styling. A cached session identity appears immediately after login while `/api/v1/auth/me` revalidates it. Sign out clears tab-scoped MilkShield tokens and returns to `/login`.
 - **Network & Queue Pill:** Reflects real `navigator.onLine` state + IndexedDB queue count (`0 queued` hidden; `>0` shown in `amber-600` mono pill), plus a demo-friendly **Offline Simulator Toggle** when running in demo/test mode.
 
 ---
@@ -184,7 +185,11 @@ Public QR inspection (`GET /api/v1/verify/{lot_id}`) is accessible without login
 - **Feed Mill Issuance Mode (`/verify` when signed in as `feed_mill`):** Includes `"Issue New MilkShield-Checked Lot"` button opening `LiveCameraCaptureModal` (`getUserMedia({ video: { facingMode: 'environment' } })`) with file-picker gallery uploads strictly disabled.
 
 ### 4.4 Auth Page (`/login`)
-- Minimalist centered card (`max-w-md`) with MilkShield shield emblem, phone/email identifier, password, and role indicator (`processor`, `cooperative`, `feed_mill`, `admin`). Includes a clear `"Open Farmer PWA (Zero-Login Field Mode)"` link to `/farmer` so smallholders never face login friction during urgent feed checks.
+- Keep the minimalist centered `max-w-md` card, MilkShield shield emblem, phone/email identifier, password, and `"Open Farmer PWA (Zero-Login Field Mode)"` link. Add a hairline divider and a full-width `Sign in with Google` button using the same white surface, slate border, emerald focus ring, and `min-h-[52px]` target as existing controls.
+- Google sign-in is for registered institutional accounts only (`cooperative`, `processor`, `feed_mill`, `admin`); it must not provision users. Backend-validated MilkShield roles decide the destination: dashboard roles go to `/dashboard`, `feed_mill` goes to `/verify`. Farmer accounts remain on the zero-login PWA path.
+- Load Google Identity Services only when `NEXT_PUBLIC_GOOGLE_CLIENT_ID` is set. Otherwise keep the Google button visibly disabled and show a concise configuration hint; the password flow remains usable. Never render, log, or persist the Google ID token.
+- Preserve explicit login `Loading`, `Offline`, `Error`, and `Success` feedback. Google token validation errors use the existing red error treatment; missing client configuration uses a neutral/slate hint, not a success or error state.
+- The session provider listens to same-tab auth changes and the browser `storage` event, displays the cached user immediately, and hydrates `/api/v1/auth/me` when a token exists. `401` clears the session; network errors preserve only the cached identity and never invent an authenticated identity.
 
 ---
 

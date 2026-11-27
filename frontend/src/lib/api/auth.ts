@@ -3,12 +3,17 @@ import {
   LoginRequestSchema,
   RefreshRequestSchema,
   AuthenticatedUser,
+  GoogleLoginRequestSchema,
   RoleEnum,
   TokenPairSchema,
 } from "@/types/api";
-import { requestJsonWithSchema } from "@/lib/api/http";
+import {
+  ApiRequestError,
+  requestJsonWithSchema,
+} from "@/lib/api/http";
 
-const SESSION_STORAGE_KEY = "milkshield_operator_session";
+export const AUTH_SESSION_STORAGE_KEY = "milkshield_operator_session";
+export const AUTH_STATE_CHANGE_EVENT = "milkshield:auth-state-change";
 
 const StoredAuthSessionSchema = TokenPairSchema.extend({
   expires_at_ms: z.number().int().positive(),
@@ -36,13 +41,15 @@ function storeSession(
     ...pair,
     expires_at_ms: Date.now() + pair.expires_in * 1000,
   });
-  window.sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
+  window.sessionStorage.setItem(AUTH_SESSION_STORAGE_KEY, JSON.stringify(session));
+  window.dispatchEvent(new Event(AUTH_STATE_CHANGE_EVENT));
   return session;
 }
 
 export function clearAuthSession(): void {
   if (typeof window !== "undefined") {
-    window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
+    window.sessionStorage.removeItem(AUTH_SESSION_STORAGE_KEY);
+    window.dispatchEvent(new Event(AUTH_STATE_CHANGE_EVENT));
   }
 }
 
@@ -50,7 +57,7 @@ export function readAuthSession(): StoredAuthSession | null {
   if (typeof window === "undefined") {
     return null;
   }
-  const serialized = window.sessionStorage.getItem(SESSION_STORAGE_KEY);
+  const serialized = window.sessionStorage.getItem(AUTH_SESSION_STORAGE_KEY);
   if (serialized === null) {
     return null;
   }
@@ -85,6 +92,21 @@ export async function loginOperator(
   return storeSession(pair);
 }
 
+export async function loginOperatorWithGoogle(
+  idToken: string
+): Promise<StoredAuthSession> {
+  const payload = GoogleLoginRequestSchema.parse({ id_token: idToken });
+  const pair = await requestJsonWithSchema(
+    "/api/v1/auth/google",
+    TokenPairSchema,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }
+  );
+  return storeSession(pair);
+}
+
 export async function getAccessToken(): Promise<string | null> {
   const session = readAuthSession();
   if (session === null) {
@@ -108,7 +130,9 @@ export async function getAccessToken(): Promise<string | null> {
     );
     return storeSession(pair).access_token;
   } catch (error) {
-    clearAuthSession();
+    if (error instanceof ApiRequestError && error.status === 401) {
+      clearAuthSession();
+    }
     throw error;
   }
 }

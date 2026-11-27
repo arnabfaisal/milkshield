@@ -1,14 +1,27 @@
 "use client";
 
 import Link from "next/link";
+import Script from "next/script";
 import { useRouter } from "next/navigation";
-import { FormEvent, useEffect, useState } from "react";
-import { LoaderCircle, LogIn, ShieldCheck, WifiOff } from "lucide-react";
+import {
+  type FormEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import {
+  LoaderCircle,
+  LogIn,
+  ShieldCheck,
+  WifiOff,
+} from "lucide-react";
 import { ApiRequestError } from "@/lib/api/http";
 import {
   clearAuthSession,
   isRoleAllowed,
   loginOperator,
+  loginOperatorWithGoogle,
 } from "@/lib/api/auth";
 import { useNetworkStatus } from "@/lib/useNetworkStatus";
 import type { RoleEnum } from "@/types/api";
@@ -20,16 +33,132 @@ const DASHBOARD_ROLES: readonly RoleEnum[] = [
   "cooperative",
   "admin",
 ];
-const VERIFY_ROLES: readonly RoleEnum[] = ["feed_mill", "processor", "admin"];
+
+interface GoogleCredentialResponse {
+  credential: string;
+}
+
+interface GoogleIdentityServices {
+  accounts: {
+    id: {
+      initialize(options: {
+        client_id: string;
+        callback: (response: GoogleCredentialResponse) => void;
+      }): void;
+      renderButton(
+        parent: HTMLElement,
+        options: {
+          theme: "outline";
+          size: "large";
+          text: "signin_with";
+          shape: "rectangular";
+          width: number;
+        }
+      ): void;
+    };
+  };
+}
+
+declare global {
+  interface Window {
+    google?: GoogleIdentityServices;
+  }
+}
+
+function getDestination(role: RoleEnum): string | null {
+  if (isRoleAllowed(role, DASHBOARD_ROLES)) {
+    return "/dashboard";
+  }
+  return role === "feed_mill" ? "/verify" : null;
+}
 
 export default function LoginPage() {
   const router = useRouter();
   const isOnline = useNetworkStatus();
+  const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID?.trim() ?? "";
+  const googleButtonRef = useRef<HTMLDivElement>(null);
+  const googleCredentialHandler = useRef<(credential: string) => void>(() => {});
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [state, setState] = useState<LoginState>("idle");
   const [message, setMessage] = useState("");
   const [destination, setDestination] = useState<string | null>(null);
+  const [googleScriptLoaded, setGoogleScriptLoaded] = useState(false);
+  const [googleScriptFailed, setGoogleScriptFailed] = useState(false);
+
+  const handleGoogleCredential = useCallback(
+    async (credential: string) => {
+      if (state === "loading" || state === "success") {
+        return;
+      }
+      setMessage("");
+      if (!isOnline) {
+        setState("offline");
+        setMessage("Sign-in needs a live connection. Your credentials were not sent.");
+        return;
+      }
+
+      setState("loading");
+      try {
+        const session = await loginOperatorWithGoogle(credential);
+        const nextDestination = getDestination(session.user.role);
+        if (nextDestination === null) {
+          clearAuthSession();
+          setState("error");
+          setMessage("This account does not have operator access.");
+          return;
+        }
+        setDestination(nextDestination);
+        setState("success");
+        setMessage(`Signed in as ${session.user.role}. Opening your workspace…`);
+      } catch (error) {
+        setState(navigator.onLine ? "error" : "offline");
+        if (error instanceof ApiRequestError && error.status === 401) {
+          setMessage("Google could not verify this sign-in. Please try again.");
+        } else if (error instanceof ApiRequestError && error.status === 403) {
+          setMessage("This Google account is not registered for operator access.");
+        } else if (error instanceof Error) {
+          setMessage(error.message);
+        } else {
+          setMessage("Google sign-in failed. Please try again.");
+        }
+      }
+    },
+    [isOnline, state]
+  );
+
+  useEffect(() => {
+    googleCredentialHandler.current = handleGoogleCredential;
+  }, [handleGoogleCredential]);
+
+  useEffect(() => {
+    if (!googleScriptLoaded || !googleClientId || !googleButtonRef.current) {
+      return;
+    }
+    const google = window.google;
+    if (!google) {
+      setGoogleScriptFailed(true);
+      return;
+    }
+    const button = googleButtonRef.current;
+    button.replaceChildren();
+    google.accounts.id.initialize({
+      client_id: googleClientId,
+      callback: (response) => {
+        if (response.credential) {
+          googleCredentialHandler.current(response.credential);
+        }
+      },
+    });
+    google.accounts.id.renderButton(button, {
+      theme: "outline",
+      size: "large",
+      text: "signin_with",
+      shape: "rectangular",
+      width: Math.max(120, Math.min(400, Math.floor(button.clientWidth))),
+    });
+    return () => button.replaceChildren();
+  }, [googleClientId, googleScriptLoaded]);
 
   useEffect(() => {
     if (state !== "success" || destination === null) {
@@ -56,19 +185,16 @@ export default function LoginPage() {
     setState("loading");
     try {
       const session = await loginOperator(identifier.trim(), password);
-      const role = session.user.role;
-      if (isRoleAllowed(role, DASHBOARD_ROLES)) {
-        setDestination("/dashboard");
-      } else if (isRoleAllowed(role, VERIFY_ROLES)) {
-        setDestination("/verify");
-      } else {
+      const nextDestination = getDestination(session.user.role);
+      if (nextDestination === null) {
         clearAuthSession();
         setState("error");
         setMessage("This account does not have operator access.");
         return;
       }
+      setDestination(nextDestination);
       setState("success");
-      setMessage(`Signed in as ${role}. Opening your workspace…`);
+      setMessage(`Signed in as ${session.user.role}. Opening your workspace…`);
     } catch (error) {
       setState(navigator.onLine ? "error" : "offline");
       if (error instanceof ApiRequestError && error.status === 401) {
@@ -91,6 +217,14 @@ export default function LoginPage() {
           <WifiOff aria-hidden="true" className="h-4 w-4 shrink-0" />
           Offline — operator sign-in is unavailable.
         </div>
+      )}
+      {googleClientId && (
+        <Script
+          src="https://accounts.google.com/gsi/client"
+          strategy="afterInteractive"
+          onError={() => setGoogleScriptFailed(true)}
+          onLoad={() => setGoogleScriptLoaded(true)}
+        />
       )}
 
       <section className="rounded-2xl border border-slate-200 bg-white p-6">
@@ -174,6 +308,52 @@ export default function LoginPage() {
             {state === "loading" ? "Signing in…" : "Sign in"}
           </button>
         </form>
+
+        <div className="my-5 flex items-center gap-3" aria-hidden="true">
+          <span className="h-px flex-1 bg-slate-200" />
+          <span className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+            or
+          </span>
+          <span className="h-px flex-1 bg-slate-200" />
+        </div>
+
+        {!googleClientId ? (
+          <div>
+            <button
+              className="inline-flex min-h-[52px] w-full cursor-not-allowed items-center justify-center rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm font-semibold text-slate-400"
+              disabled
+              type="button"
+            >
+              Sign in with Google
+            </button>
+            <p className="mt-2 text-xs leading-relaxed text-slate-500">
+              Google sign-in is unavailable until{" "}
+              <code className="font-mono">NEXT_PUBLIC_GOOGLE_CLIENT_ID</code>{" "}
+              is configured.
+            </p>
+          </div>
+        ) : googleScriptFailed ? (
+          <p
+            className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"
+            role="status"
+          >
+            Google sign-in could not load. Check your connection and try again.
+          </p>
+        ) : googleScriptLoaded ? (
+          <div
+            aria-label="Sign in with Google"
+            className="flex min-h-[52px] w-full items-center justify-center [&_iframe]:!h-[52px] [&_iframe]:!min-h-[52px]"
+            ref={googleButtonRef}
+          />
+        ) : (
+          <div
+            className="flex min-h-[52px] items-center justify-center gap-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-500"
+            role="status"
+          >
+            <LoaderCircle aria-hidden="true" className="h-4 w-4 animate-spin" />
+            Loading Google sign-in…
+          </div>
+        )}
 
         <div className="mt-6 border-t border-slate-100 pt-4">
           <Link

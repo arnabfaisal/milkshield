@@ -36,6 +36,7 @@ Every subsystem in MilkShield MUST uphold the five constitutional invariants def
 | **FR-11** | Commercial Trust (`/verify/[lotId]`) | Publicly verify QR passport URLs (`GET /api/v1/verify/{lot_id}`) by recomputing canonical payload digest and verifying the `Ed25519` signature, plus exposing an authorized red-team simulation mode (`pHash` replay & payload tampering) for audit/demo inspection. |
 | **FR-12** | Backend Weather & Cron | Fetch hourly temperature (`°C`) and relative humidity (`%`) per dairy union from Open-Meteo ERA5 + Forecast API (`past_days` gap-stitching), cache in PostgreSQL for 6 hours, and run daily `06:00 BST` monsoon refresh + alert evaluation. |
 | **FR-13** | Auth & RBAC | Issue JWT access/refresh tokens with strict RBAC (`farmer`, `cooperative`, `processor`, `feed_mill`, `admin`) protecting all `/dashboard/*`, lab ELISA uploads, bulk monsoon alerts, and commercial `/verify/issue` endpoints. |
+| **FR-14 (Proposed)** | Institutional Auth & Navigation | Add Google ID-token sign-in for active registered `cooperative`, `processor`, `feed_mill`, and `admin` users only. Validate token audience and verified email on the backend, then issue the existing scoped MilkShield `TokenPair`; rehydrate `/api/v1/auth/me` in shared browser auth state and update the navbar immediately on login/logout. |
 
 ### 1.2 Non-Functional Requirements
 
@@ -58,6 +59,17 @@ Every subsystem in MilkShield MUST uphold the five constitutional invariants def
 | **ADR-008** | ONNX Weights & PyTorch Training (`ml/vision`) | Phase 1–2 ships a valid, runnable `yolov11n_maize_int8.onnx` artifact + `mock_vision_fixtures.json` so `onnxruntime-web`, WASM headers, preprocessing, and the full end-to-end pipeline are verified immediately. Real White Maize Kernels fine-tuning and INT8 calibration/export live in a standalone script/notebook under `ml/vision/` for free cloud GPU (Colab/Kaggle) execution and drop-in `.onnx` replacement. |
 
 ---
+
+### 1.4 Approved Google Auth & Navbar Extension
+
+- Google Identity Services supplies an ID token only; the backend verifies its signature, issuer, expiration, and audience against `GOOGLE_CLIENT_ID`, then requires `email_verified is True`.
+- No account provisioning or role/tenant claims from Google are trusted. Normalize the verified email with `strip().lower()`, find the existing user through the auth repository, require an active institutional role (`cooperative`, `processor`, `feed_mill`, or `admin`), and issue the same `TokenPair` used by password login. The user's MilkShield database role and union/org scopes remain authoritative.
+- Contract: `POST /api/v1/auth/google` accepts `{ "id_token": "..." }`. Invalid token or unverified email returns `401`; an unknown, inactive, or non-institutional account returns `403`; missing backend client ID or Google verifier transport failure returns `503`.
+- The public `NEXT_PUBLIC_GOOGLE_CLIENT_ID` must match the backend audience. If it is unset, the login page renders a disabled Google button with a configuration hint and does not load the GIS script.
+- Confirmed post-login routing is role-aware: `processor`, `cooperative`, and `admin` go to `/dashboard`; `feed_mill` goes to `/verify`. Google OAuth rejects `farmer` accounts with `403`; the Farmer PWA remains zero-login and scan payloads remain anonymous with no farmer PII.
+- MilkShield access/refresh tokens remain in tab-scoped `sessionStorage`. The transient Google ID token is never persisted. A shared auth provider observes a same-tab auth event plus the browser `storage` event, uses the cached user immediately, and hydrates `/api/v1/auth/me` when a token exists. `401` clears the session; a network failure must not silently fabricate a user or erase the valid cached session.
+- The user confirmed these choices: unverified email `401`, missing server client ID `503`, institutional roles only, and role-aware destination.
+- The user approved implementation of this extension as documented in [the implementation plan](./IMPLEMENTATION_PLAN_AUTH_GOOGLE_OAUTH.md).
 
 ## 2. Phase 2 — Independent Module Breakdown & Typed Contracts
 
@@ -100,15 +112,17 @@ All backend modules strictly follow:
 - **Purpose:** JWT authentication, password hashing (Argon2/bcrypt), role-based access control (`farmer`, `cooperative`, `processor`, `feed_mill`, `admin`), and tenant/union scoping.
 - **Public Interface (`AuthService`):**
   - `authenticate_user(phone_or_email: str, password: str) -> TokenPair`
+  - `authenticate_google_user(verified_email: str) -> TokenPair` (proposed; registered active institutional accounts only)
   - `verify_access_token(token: str) -> AuthenticatedUser`
   - `require_roles(*roles: RoleEnum)` FastAPI dependency
 - **Typed Contracts (`backend/app/modules/auth/schemas.py`):**
   - `RoleEnum`: `"farmer" | "cooperative" | "processor" | "feed_mill" | "admin"`
   - `AuthenticatedUser`: `user_id: UUID, role: RoleEnum, union_id: str | None, org_id: UUID | None`
   - `TokenPair`: `access_token: str, refresh_token: str, token_type: Literal["bearer"], expires_in: int`
-- **Dependencies:** PostgreSQL (`users`, `dairy_unions` tables), `PyJWT` / `python-jose` + `passlib[bcrypt]`.
+- **Proposed Google Contract:** `GoogleLoginRequest(id_token: str)` at `POST /api/v1/auth/google`; Google signature/audience validation is isolated behind a mockable verifier dependency. The endpoint returns the existing `TokenPair` with database-derived role and tenant scope.
+- **Dependencies:** PostgreSQL (`users`, `dairy_unions` tables), PyJWT + passlib[bcrypt], and `google-auth` for Google ID-token verification. Google is an explicitly requested identity provider; it does not provision users or replace local RBAC.
 - **Mock Adapter:** `MockAuthDependency` in `tests/conftest.py` injecting deterministic `AuthenticatedUser` per role for parallel module testing.
-- **Tests:** `pytest` covering valid login, expired/forged JWT `401`, cross-role forbidden `403` (e.g., `farmer` hitting processor recalibration endpoint).
+- **Tests:** `pytest` covers password and Google login, Google invalid/unverified token `401`, unregistered/inactive/non-institutional user `403`, unconfigured verifier `503`, `/me` claims, expired/forged JWT `401`, and cross-role forbidden `403`. Google tests override the verifier and make no external network calls.
 
 ### 2.3 `backend/weather` (Owner: Dev A)
 - **Purpose:** Union-level microclimate ingestion from Open-Meteo ERA5 reanalysis + Forecast API (`past_days` seamless gap stitching), 6-hour PostgreSQL caching, and daily `06:00 BST` refresh scheduler.
@@ -213,7 +227,8 @@ All backend modules strictly follow:
 
 #### Processor-Web Implementation Contract (`/dashboard`, `/verify`, `/verify/[lotId]`, `/login`)
 - **UI boundary:** Route components own presentation and interaction state only. Typed API modules under `frontend/src/lib/api/` own HTTP, bearer-token attachment, error mapping, and Zod validation. `frontend/src/components/processor/` owns village map, snapshot analytics, priority queue, lab recalibration, and alert dispatch; `frontend/src/components/verify/` owns public passport proof display and live-camera issuance.
-- **Auth boundary:** `POST /api/v1/auth/login` is validated against `TokenPairSchema`. Store tokens only in the current browser tab's `sessionStorage`; gate `/dashboard` to `processor`, `cooperative`, or `admin`, and passport issuance to `feed_mill`, `processor`, or `admin`. Public `/verify/[lotId]` and the public lot lookup stay accessible without a token. Handle `401` by clearing the local session and routing to `/login`; never treat mock responses as cryptographic proof.
+- **Auth boundary:** Password and Google login responses are validated against `TokenPairSchema`. Store only MilkShield access/refresh tokens in the current tab's `sessionStorage`; never persist the Google ID token. The proposed auth provider listens for a same-tab auth event and `storage`, exposes the cached identity immediately, and hydrates `/api/v1/auth/me` when a token exists. Navbar sign-out clears the session and routes to `/login`. Gate `/dashboard` to `processor`, `cooperative`, or `admin`, and passport issuance to `feed_mill`, `processor`, or `admin`. Public `/verify/[lotId]` and the public lot lookup stay accessible without a token. Handle `401` by clearing the local session and routing to `/login`; never treat mock responses as cryptographic proof.
+- **Google institutional sign-in:** `POST /api/v1/auth/google` verifies Google ID-token audience/signature, requires a verified email, lowercases it, and looks up an active registered institutional account. Unknown, inactive, or `farmer` accounts are forbidden; the JWT's role and union/org scope are sourced only from the MilkShield user record. Route `feed_mill` to `/verify` and dashboard roles to `/dashboard`. A missing `GOOGLE_CLIENT_ID` disables the backend route with `503`; a missing frontend public client ID shows a disabled button and hint without loading GIS.
 - **Dashboard contracts:** Use `GET /api/v1/dashboard/overview`, `POST /api/v1/dashboard/lab-records`, `POST /api/v1/dashboard/unions/{union_id}/recalibrate`, and `POST /api/v1/dashboard/alerts`; all require a bearer token. Validate all payloads and responses with Zod. Map and queue data contain village/union aggregates only; never render smallholder-level records. The local GeoJSON is the offline basemap; OSM tiles are optional online decoration.
 - **Non-duplicating lab workflow:** `POST /api/v1/dashboard/lab-records` creates the assay record and returns its existing UUID `record_id`. The UI then calls `POST /api/v1/dashboard/unions/{union_id}/recalibrate` with `{ "record_id": "<saved UUID>" }`. The backend resolves that record within the requested union and the actor's current tenant scope, then recalculates and returns the village summary without inserting a second lab record. Keep the existing `{assay_type, measured_afm1_ng_l, notes}` body as a backward-compatible legacy mode that creates one record. When the second request fails, retain the successful record ID and retry only recalibration.
 - **Analytics boundary:** The current overview schema contains one generated timestamp and one risk summary per union, not historical observations. Until an explicit historical endpoint is added, charts may compare current union projections and count/mark values above `50 ng/L`; they must not present fabricated temporal trends.
@@ -317,10 +332,11 @@ milkshield/
 │   │   └── modules/
 │   │       ├── auth/                              # [Owner: Dev A]
 │   │       │   ├── models.py                      # User ORM model
-│   │       │   ├── schemas.py                     # TokenPair, AuthenticatedUser, RoleEnum
-│   │       │   ├── repository.py                  # User queries
-│   │       │   ├── service.py                     # Password hash, JWT issue/verify, RBAC dependency
-│   │       │   └── router.py                      # POST /api/v1/auth/login, /refresh, GET /me
+│   │       │   ├── schemas.py                     # TokenPair, AuthenticatedUser, GoogleLoginRequest
+│   │       │   ├── repository.py                  # Case-normalized user lookup
+│   │       │   ├── service.py                     # Password/Google login, JWT issue/verify, RBAC
+│   │       │   ├── google_identity.py             # [Proposed] Mockable Google ID-token verifier
+│   │       │   └── router.py                      # POST /login, /google, /refresh; GET /me
 │   │       ├── weather/                           # [Owner: Dev A]
 │   │       │   ├── models.py                      # DairyUnion, WeatherCache ORM models
 │   │       │   ├── schemas.py                     # UnionWeatherSeries, HourlyClimatePoint
@@ -360,7 +376,7 @@ milkshield/
 │   │           └── router.py                      # POST /api/v1/verify/issue, GET /verify/{lot_id}, POST /verify/simulate
 │   └── tests/
 │       ├── conftest.py                            # [Tech Lead] Test DB, mock adapters, ephemeral Ed25519 keys
-│       ├── test_auth.py                           # [Dev A]
+│       ├── test_auth.py                           # [Dev A] Password, Google ID-token, and JWT/RBAC tests
 │       ├── test_weather.py                        # [Dev A]
 │       ├── test_kinetics.py                       # [Dev A]
 │       ├── test_advisory.py                       # [Dev B]
@@ -388,11 +404,11 @@ milkshield/
     │       └── bd_dairy_belt.geojson              # [Dev D] Lightweight Bangladesh boundary for offline-safe Leaflet
     ├── src/
     │   ├── types/
-    │   │   └── api.ts                             # [LOCKED] Zod schemas & inferred TS types matching backend
+    │   │   └── api.ts                             # [LOCKED] Zod schemas & inferred TS types, including Google login
     │   ├── app/
-    │   │   ├── layout.tsx                         # [Dev D] Inter + Noto Sans Bengali + JetBrains Mono fonts, TopNav
+    │   │   ├── layout.tsx                         # [Dev D] Inter + Noto Sans Bengali + JetBrains Mono fonts; shared auth shell
     │   │   ├── page.tsx                           # [Dev D] Redirect or role-aware landing to /farmer
-    │   │   ├── login/page.tsx                     # [Dev D] Role-based sign-in
+    │   │   ├── login/page.tsx                     # [Dev D] Password + optional Google institutional sign-in
     │   │   ├── farmer/page.tsx                    # [Dev D] Surface A: Farmer PWA (Snap, Sense, Speak)
     │   │   ├── dashboard/page.tsx                 # [Dev D] Surface B: Processor Command Dashboard
     │   │   └── verify/
@@ -400,8 +416,11 @@ milkshield/
     │   │       └── [lotId]/page.tsx               # [Dev D] Public QR scan landing verification page
     │   ├── components/
     │   │   ├── layout/
-    │   │   │   ├── TopNavbar.tsx                  # Brand shield, 3-surface tabs, Online/Offline status pill
+    │   │   │   ├── OperatorNavigation.tsx         # [Proposed] Auth-aware role badge + Sign In / Sign Out
     │   │   │   └── ToastProvider.tsx              # Non-blocking clinical toast notifications
+    │   │   ├── auth/
+    │   │   │   ├── AuthProvider.tsx               # [Proposed] Auth event, storage listener, /me hydration
+    │   │   │   └── OperatorRouteGuard.tsx          # Existing operator-role route guard
     │   │   ├── farmer/                            # [Surface A Components]
     │   │   │   ├── PresetSelectorBar.tsx          # Sirajganj / Savar / Bogura / Blurry quick-test bar
     │   │   │   ├── GrainTrayCanvas.tsx            # Camera/upload + YOLOv11n boxes + Grad-CAM canvas overlay
@@ -423,6 +442,7 @@ milkshield/
     │   └── lib/
     │       ├── api/
     │       │   ├── client.ts                      # Typed fetch wrapper + JWT refresh + Mock toggle
+    │       │   ├── auth.ts                        # Session storage, login, Google token exchange, auth event
     │       │   ├── mockAdapter.ts                 # Parallel dev mocks matching Zod schemas
     │       │   ├── scansApi.ts
     │       │   ├── dashboardApi.ts
@@ -439,7 +459,8 @@ milkshield/
     │       └── audio/
     │           └── banglaPlayer.ts                # Pre-recorded .ogg/.mp3 player + WebAudio cue fallback
     └── tests/
-        ├── unit/                                  # Vitest unit tests (Zod, offline queue, quality gate)
+        ├── unit/                                  # Vitest unit tests (auth navigation, Zod, queue, quality gate)
+        │   └── auth-navigation.test.tsx           # [Proposed] Login/logout navbar state and role badge
         └── e2e/                                   # Playwright tests (390x844 mobile offline -> sync -> verify)
 ```
 
@@ -757,6 +778,48 @@ sequenceDiagram
     else Payload Mutated / Tampered
         Ver->>DB: Log TAMPER_DETECTED
         Ver-->>Web: 200 OK with status="INVALID_SIGNATURE" (Red Banner)
+    end
+```
+
+### 4.6.1 Approved Institutional Google Sign-In & Reactive Navbar
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Operator
+    participant Login as Login UI / Google Identity Services
+    participant Auth as MilkShield Auth API
+    participant Verify as Google ID-token verifier
+    participant Users as MilkShield user repository
+    participant Store as Tab sessionStorage + auth event
+    participant Nav as Shared operator navbar
+
+    Operator->>Login: Choose "Sign in with Google"
+    Login->>Login: Load GIS only when public client ID is configured
+    Login->>Auth: POST /api/v1/auth/google {id_token}
+    Auth->>Verify: Verify signature, issuer, expiry, audience
+    alt Invalid token or email_verified is not true
+        Verify-->>Auth: Invalid identity
+        Auth-->>Login: 401 Unauthorized
+    else Verified email
+        Verify-->>Auth: verified email claim
+        Auth->>Users: Lookup email.strip().lower()
+        alt Missing, inactive, or non-institutional account
+            Users-->>Auth: no eligible active operator
+            Auth-->>Login: 403 Forbidden
+        else Active institutional account
+            Users-->>Auth: MilkShield role + tenant scopes
+            Auth-->>Login: Standard TokenPair with database-derived user
+            Login->>Store: Store MilkShield tokens only
+            Store-->>Nav: Dispatch same-tab auth-state change
+            Nav-->>Operator: Show identifier + role + Sign Out
+            Nav->>Auth: GET /api/v1/auth/me with access token
+            Auth-->>Nav: Revalidated user and scopes
+            Operator->>Nav: Sign Out
+            Nav->>Store: Clear tokens and dispatch auth-state change
+            Store-->>Nav: Anonymous state
+            Nav-->>Operator: Show Sign In; route to /login
+        end
     end
 ```
 

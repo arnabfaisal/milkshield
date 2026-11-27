@@ -42,6 +42,7 @@ class Settings(BaseSettings):
     jwt_algorithm: str = Field(default="HS256", alias="JWT_ALGORITHM")
     access_token_expire_minutes: int = Field(default=30, alias="ACCESS_TOKEN_EXPIRE_MINUTES")
     refresh_token_expire_days: int = Field(default=7, alias="REFRESH_TOKEN_EXPIRE_DAYS")
+    google_client_id: str = Field(default="", alias="GOOGLE_CLIENT_ID")
 
     ed25519_private_key_b64: str = Field(default="", alias="MILKSHIELD_ED25519_PRIVATE_KEY_B64")
     ed25519_public_key_b64: str = Field(default="", alias="MILKSHIELD_ED25519_PUBLIC_KEY_B64")
