@@ -1,0 +1,12 @@
+Metadata-Version: 2.4
+Name: milkshield-vision
+Version: 0.1.0
+Summary: MilkShield YOLOv11n INT8 ONNX vision scaffold, quality gate, and deterministic fixtures
+Requires-Python: >=3.12
+Requires-Dist: numpy>=1.26.4
+Requires-Dist: onnx>=1.16.0
+Requires-Dist: onnxruntime>=1.18.0
+Requires-Dist: pillow>=10.3.0
+Requires-Dist: pydantic>=2.7.0
+Provides-Extra: dev
+Requires-Dist: pytest>=8.2.0; extra == "dev"

@@ -1,0 +1,124 @@
+{
+  "type": "FeatureCollection",
+  "name": "bd_dairy_belt",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "feature_kind": "country_boundary",
+        "name_en": "Bangladesh"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [88.0844, 26.4465],
+            [88.9022, 26.5979],
+            [89.8325, 25.9651],
+            [90.8722, 25.1326],
+            [92.1436, 25.1747],
+            [92.4792, 24.4875],
+            [91.9151, 23.7027],
+            [92.3032, 22.9098],
+            [92.6727, 21.5844],
+            [92.3686, 20.6709],
+            [91.9118, 21.4522],
+            [91.4873, 22.3694],
+            [90.8404, 22.0252],
+            [89.9477, 21.7438],
+            [89.0319, 21.6476],
+            [88.8825, 22.7741],
+            [88.6227, 23.8342],
+            [88.0844, 24.5137],
+            [88.1445, 25.6761],
+            [88.0844, 26.4465]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "feature_kind": "dairy_union",
+        "union_id": "shahjadpur",
+        "name_en": "Shahjadpur",
+        "district": "Sirajganj",
+        "smallholder_count": 340
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [89.5912, 24.1721]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "feature_kind": "dairy_union",
+        "union_id": "bera",
+        "name_en": "Bera",
+        "district": "Pabna",
+        "smallholder_count": 295
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [89.6225, 24.0736]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "feature_kind": "dairy_union",
+        "union_id": "savar",
+        "name_en": "Savar",
+        "district": "Dhaka",
+        "smallholder_count": 215
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [90.2667, 23.8583]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "feature_kind": "dairy_union",
+        "union_id": "sirajdikhan",
+        "name_en": "Sirajdikhan",
+        "district": "Munshiganj",
+        "smallholder_count": 180
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [90.4083, 23.5681]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "feature_kind": "dairy_union",
+        "union_id": "patiya",
+        "name_en": "Patiya",
+        "district": "Chattogram",
+        "smallholder_count": 165
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [91.9790, 22.2950]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "feature_kind": "dairy_union",
+        "union_id": "sherpur",
+        "name_en": "Sherpur",
+        "district": "Bogura",
+        "smallholder_count": 225
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [89.4167, 24.6750]
+      }
+    }
+  ]
+}

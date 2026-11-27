@@ -1,0 +1,11 @@
+README.md
+build_phase1_onnx.py
+generate_audio_fixtures.py
+pyproject.toml
+schemas.py
+milkshield_vision.egg-info/PKG-INFO
+milkshield_vision.egg-info/SOURCES.txt
+milkshield_vision.egg-info/dependency_links.txt
+milkshield_vision.egg-info/requires.txt
+milkshield_vision.egg-info/top_level.txt
+tests/test_vision_pipeline.py

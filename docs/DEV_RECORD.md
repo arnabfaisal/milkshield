@@ -1,7 +1,7 @@
 # MilkShield Development Record
 
 ## Current Status
-- **Stage:** Architecture & Setup Complete (Transitioning from Prototype to Modular Production App)
+- **Stage:** Milestone 0 / Phase 1 Core Scaffold Complete & Verified (Ready for Milestone 1 Parallel Module Implementation)
 - **Reference UI:** Stored in `docs/reference-ui/`
 
 ## Architectural Decisions Log
@@ -18,16 +18,27 @@
 | Module | Owner | Status | Tests Verified | Notes |
 | :--- | :--- | :--- | :---: | :--- |
 | `docs/ARCHITECTURE.md` & `UI_SPEC.md` | Tech Lead | Approved Baseline | N/A | Locked with ADR-005..008 |
-| `backend/auth` (JWT + RBAC) | Dev A | Pending | No | |
-| `backend/weather` (Open-Meteo + Cache) | Dev A | Pending | No | |
-| `backend/kinetics` (*A. flavus* + AFM1) | Dev A | Pending | No | |
-| `backend/advisory` (Bangla Rule Engine) | Dev B | Pending | No | |
-| `backend/scans` (Anonymous Sync + Privacy) | Dev B | Pending | No | |
-| `backend/verification` (pHash + Ed25519) | Dev B | Pending | No | |
-| `backend/dashboard` (PostGIS Map + Queue) | Dev B | Pending | No | |
-| `ml/vision` (YOLOv11n → ONNX INT8) | Dev C | Pending | No | Phase 1 ONNX + Colab trainer |
-| `frontend/farmer-pwa` (Snap/Sense/Speak) | Dev D | Pending | No | Offline-first IndexedDB + `.ogg` |
-| `frontend/processor-web` (Leaflet/Recharts) | Dev D | Pending | No | GeoJSON offline map + `reference-ui` |
+| `core-scaffold` (Milestone 0 / Phase 1) | Tech Lead | Complete | Yes | Docker Compose, `.env.example`, Alembic `0001`, Pydantic/Zod contracts, ONNX/GeoJSON/`.ogg` fixtures, Mock adapters |
+| `backend/auth` (JWT + RBAC) | Dev A | Scaffold + Mock Ready | Baseline | `models.py`, `schemas.py`, `MockAuthService`, `require_roles` (`TODO(phase-2)` live PyJWT) |
+| `backend/weather` (Open-Meteo + Cache) | Dev A | Scaffold + Mock Ready | Baseline | `DairyUnion` PostGIS + `WeatherCache` models, `MockWeatherService` (`TODO(phase-2)` ERA5 client) |
+| `backend/kinetics` (*A. flavus* + AFM1) | Dev A | Scaffold + Mock Ready | Baseline | `constants.py`, `schemas.py`, `MockKineticsService` (`TODO(phase-2)` SciPy hourly model) |
+| `backend/advisory` (Bangla Rule Engine) | Dev B | Complete | Yes | Deterministic rules + `constants_scripts.py` synced with `docs/contracts/advisories.v1.json` |
+| `backend/scans` (Anonymous Sync + Privacy) | Dev B | Scaffold + Mock Ready | Baseline | `FeedScan` model, `MockScanService` (`TODO(phase-2)` PostGIS persistence & rate limiting) |
+| `backend/verification` (pHash + Ed25519) | Dev B | Scaffold + Mock Ready | Baseline | `LotPassport`/`SecurityAuditLog` models, ephemeral `PyNaCl` `MockVerificationService` (`TODO(phase-2)` ImageHash + DB) |
+| `backend/dashboard` (PostGIS Map + Queue) | Dev B | Scaffold + Mock Ready | Baseline | `LabCalibration`/`AlertDispatch` models, 6-hub `MockDashboardService` (`TODO(phase-2)` PostGIS `GROUP BY`) |
+| `ml/vision` (YOLOv11n → ONNX INT8) | Dev C | Phase 1 Artifact Ready | Yes | `schemas.py`, `mock_vision_fixtures.json`, `build_phase1_onnx.py` (`yolov11n_maize_int8.onnx`), `generate_audio_fixtures.py` |
+| `frontend/farmer-pwa` (Snap/Sense/Speak) | Dev D | Scaffold + Contracts | Baseline | Zod `api.ts`, `mockVisionAdapter.ts`, `.ogg` fixtures, `sw.js`, `/farmer` shell (`TODO(phase-2)` full UI) |
+| `frontend/processor-web` (Leaflet/Recharts) | Dev D | Scaffold + Contracts | Baseline | `bd_dairy_belt.geojson`, `client.ts`/`mockAdapter.ts`, `/dashboard`, `/verify`, `/login` shells (`TODO(phase-2)` full UI) |
+
+## Milestone 0 Verification Log (2026-11-27)
+- **Docker Compose Config:** `docker compose config --quiet` passed.
+- **Alembic PostGIS Migration DDL:** `alembic upgrade head --sql` compiled cleanly (`CREATE EXTENSION IF NOT EXISTS postgis`, all 8 tables, GiST spatial index `idx_dairy_unions_centroid_geom`, `ix_feed_scans_union_risk_date`).
+- **Python Lint (`ruff`):** `ruff check backend ml/vision` passed (`0` errors).
+- **Python Tests (`pytest`):** `ml/vision/tests` (`3 passed`) + `backend/tests` (`6 passed`) = **9 passed** in `0.54s`.
+- **Frontend Verification:** `npx tsc --noEmit` (`0` errors), `npm test` (Vitest: `4 passed`), `npm run build` (Next.js production build: 9/9 routes compiled).
+- **Live Health & Asset Checks:** Booted `uvicorn app.main:app` (`:8011`) and `next start` (`:3011`) locally; verified `200 OK` on `/health`, `/api/v1/health`, `/api/v1/advisories/registry`, `/api/v1/verify/MS-BD-2026-8841`, `/api/health`, `/farmer`, `/dashboard`, `/verify`, `/models/yolov11n_maize_int8.onnx`, `/audio/bn/red_01.ogg`, and `/geo/bd_dairy_belt.geojson`.
 
 ## Known Issues & Limitations
 - Initial prototype (`docs/reference-ui/milkshield_demo.html`) uses simulated inference; Phase 1–2 ships a valid runnable `yolov11n_maize_int8.onnx` artifact for E2E `onnxruntime-web` verification, to be swapped with Colab/Kaggle-trained White Maize weights without code changes.
+- **Docker Daemon Socket Permissions:** In the current dev host session, `/var/run/docker.sock` returned `permission denied` (`srw-rw---- 1 nobody nobody`), so live PostgreSQL+PostGIS container boot (`docker compose up --build`) could not be executed from this environment and remains pending host Docker group access (`docker compose up --build` + `alembic upgrade head` + `python -m app.db.seed_unions`). All services were verified via `docker compose config`, `alembic upgrade head --sql`, and live local `uvicorn` + `next start` runs.
+- Phase 1 domain services (`auth`, `weather`, `kinetics`, `scans`, `dashboard`, `verification`) run via deterministic `Mock*Service` adapters marked `TODO(phase-2)` until Milestone 1 live implementations are completed.

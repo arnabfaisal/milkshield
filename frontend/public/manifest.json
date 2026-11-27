@@ -1,0 +1,17 @@
+{
+  "name": "MilkShield — Aflatoxin Early Warning",
+  "short_name": "MilkShield",
+  "description": "Zero-hardware offline-first cattle feed AFB1 to milk AFM1 early warning PWA.",
+  "start_url": "/farmer",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#064e3b",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

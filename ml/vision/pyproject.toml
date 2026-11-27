@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=69.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "milkshield-vision"
+version = "0.1.0"
+description = "MilkShield YOLOv11n INT8 ONNX vision scaffold, quality gate, and deterministic fixtures"
+requires-python = ">=3.12"
+dependencies = [
+  "numpy>=1.26.4",
+  "onnx>=1.16.0",
+  "onnxruntime>=1.18.0",
+  "pillow>=10.3.0",
+  "pydantic>=2.7.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.2.0",
+]
+
+[tool.setuptools]
+py-modules = ["schemas", "build_phase1_onnx", "generate_audio_fixtures"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
