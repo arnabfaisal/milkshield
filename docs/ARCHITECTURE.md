@@ -211,6 +211,40 @@ All backend modules strictly follow:
 - **Mock Adapter:** `NEXT_PUBLIC_USE_MOCK_API=true` switches `frontend/src/lib/api/client.ts` to deterministic fixture adapters so Dev D can build and test all UI states independently of backend completion.
 - **Tests:** Vitest (Zod contract parsing, offline queue state machine, abstention UI logic) + Playwright E2E (`390x844` mobile offline scan -> reconnect sync -> dashboard re-rank, offline Leaflet GeoJSON verification, and `/verify` tamper check).
 
+#### Processor-Web Implementation Contract (`/dashboard`, `/verify`, `/verify/[lotId]`, `/login`)
+- **UI boundary:** Route components own presentation and interaction state only. Typed API modules under `frontend/src/lib/api/` own HTTP, bearer-token attachment, error mapping, and Zod validation. `frontend/src/components/processor/` owns village map, snapshot analytics, priority queue, lab recalibration, and alert dispatch; `frontend/src/components/verify/` owns public passport proof display and live-camera issuance.
+- **Auth boundary:** `POST /api/v1/auth/login` is validated against `TokenPairSchema`. Store tokens only in the current browser tab's `sessionStorage`; gate `/dashboard` to `processor`, `cooperative`, or `admin`, and passport issuance to `feed_mill`, `processor`, or `admin`. Public `/verify/[lotId]` and the public lot lookup stay accessible without a token. Handle `401` by clearing the local session and routing to `/login`; never treat mock responses as cryptographic proof.
+- **Dashboard contracts:** Use `GET /api/v1/dashboard/overview`, `POST /api/v1/dashboard/lab-records`, `POST /api/v1/dashboard/unions/{union_id}/recalibrate`, and `POST /api/v1/dashboard/alerts`; all require a bearer token. Validate all payloads and responses with Zod. Map and queue data contain village/union aggregates only; never render smallholder-level records. The local GeoJSON is the offline basemap; OSM tiles are optional online decoration.
+- **Non-duplicating lab workflow:** `POST /api/v1/dashboard/lab-records` creates the assay record and returns its existing UUID `record_id`. The UI then calls `POST /api/v1/dashboard/unions/{union_id}/recalibrate` with `{ "record_id": "<saved UUID>" }`. The backend resolves that record within the requested union and the actor's current tenant scope, then recalculates and returns the village summary without inserting a second lab record. Keep the existing `{assay_type, measured_afm1_ng_l, notes}` body as a backward-compatible legacy mode that creates one record. When the second request fails, retain the successful record ID and retry only recalibration.
+- **Analytics boundary:** The current overview schema contains one generated timestamp and one risk summary per union, not historical observations. Until an explicit historical endpoint is added, charts may compare current union projections and count/mark values above `50 ng/L`; they must not present fabricated temporal trends.
+- **Verification contracts:** Public `GET /api/v1/verify/{lot_id}` requires no token. `POST /api/v1/verify/issue` and `/simulate` require an authorized bearer token. Issuance must use `getUserMedia` live-camera capture (no gallery path), serialize a captured image as the backend's `image_b64`, and show server-returned Ed25519 signature, pHash, and ledger digest. Render `PHASH_BLOCKED`, `INVALID_SIGNATURE`, and `TAMPER_DETECTED` as explicit integrity warnings; never synthesize a `VALID` status on client failure or in mock mode.
+- **Explicit UI states:** Dashboard overview, each form submission, login, and public passport lookup expose loading, empty, offline, error, and success states. Offline mode keeps the bundled GeoJSON available but pauses API-backed actions and does not imply a successful verification or dispatch.
+- **Tests:** Vitest covers request/response schema validation, bearer/role gating, rejection of unauthorized or malformed form payloads, and visible integrity-warning mapping. Browser checks cover public verification, login redirects/roles, dashboard actions, camera permissions, and mobile/desktop layouts.
+
+```mermaid
+sequenceDiagram
+  actor Operator
+  participant UI as Next.js routes
+  participant Auth as /api/v1/auth
+  participant API as Dashboard / Verification APIs
+  participant Map as Local GeoJSON + Leaflet
+
+  Operator->>UI: Sign in
+  UI->>Auth: POST /login
+  Auth-->>UI: Zod-validated JWT pair + role
+  UI->>UI: Store session-scoped tokens
+  UI->>API: GET overview / POST lab, recalibration, alerts (Bearer)
+  UI->>API: Recalibrate using returned lab record_id (Bearer)
+  API-->>UI: Pydantic response validated with Zod
+  UI->>Map: Render local village geometry + aggregated risk markers
+  Operator->>UI: Open public lot QR URL
+  UI->>API: GET /verify/{lot_id} (no token)
+  API-->>UI: Signature, pHash, digest, status, audit log
+  Operator->>UI: Capture new lot with live camera
+  UI->>API: POST /verify/issue (authorized Bearer)
+  API-->>UI: Signed passport + QR verification URL
+```
+
 ---
 
 ## 3. Phase 3 — Complete Folder & File Tree

@@ -64,8 +64,20 @@ export const AuthenticatedUserSchema = z.object({
   role: RoleEnumSchema,
   union_id: z.string().nullable().optional(),
   org_id: z.string().uuid().nullable().optional(),
+  scoped_union_ids: z.array(z.string()).optional(),
 });
 export type AuthenticatedUser = z.infer<typeof AuthenticatedUserSchema>;
+
+export const LoginRequestSchema = z.object({
+  identifier: z.string().min(3).max(160),
+  password: z.string().min(6).max(128),
+});
+export type LoginRequest = z.infer<typeof LoginRequestSchema>;
+
+export const RefreshRequestSchema = z.object({
+  refresh_token: z.string().min(16),
+});
+export type RefreshRequest = z.infer<typeof RefreshRequestSchema>;
 
 export const TokenPairSchema = z.object({
   access_token: z.string(),
@@ -212,10 +224,12 @@ export const VillageRiskSummarySchema = z.object({
   latitude: z.number(),
   longitude: z.number(),
   smallholder_count: z.number().int().min(0),
+  scan_count: z.number().int().min(0).optional(),
   mean_damage_pct: z.number().min(0).max(100),
   mean_rh_pct: z.number().min(0).max(100),
   mean_temp_c: z.number(),
   projected_afm1_ng_l: z.number().min(0),
+  calibration_factor: z.number().positive().optional(),
   risk_tier: AdvisoryTierSchema,
   recommended_action: z.string(),
   last_lab_note: z.string(),
@@ -236,6 +250,92 @@ export const DashboardOverviewResponseSchema = z.object({
   generated_at_utc: z.string(),
 });
 export type DashboardOverviewResponse = z.infer<typeof DashboardOverviewResponseSchema>;
+
+const GeoJsonPositionSchema = z.tuple([z.number(), z.number()]);
+
+export const DairyBeltGeoJsonSchema = z.object({
+  type: z.literal("FeatureCollection"),
+  name: z.string(),
+  features: z.array(
+    z.object({
+      type: z.literal("Feature"),
+      properties: z.object({
+        feature_kind: z.enum(["country_boundary", "dairy_union"]),
+        name_en: z.string(),
+        union_id: z.string().optional(),
+        district: z.string().optional(),
+        smallholder_count: z.number().int().min(0).optional(),
+      }),
+      geometry: z.discriminatedUnion("type", [
+        z.object({
+          type: z.literal("Polygon"),
+          coordinates: z.array(z.array(GeoJsonPositionSchema).min(4)).min(1),
+        }),
+        z.object({
+          type: z.literal("Point"),
+          coordinates: GeoJsonPositionSchema,
+        }),
+      ]),
+    })
+  ),
+});
+export type DairyBeltGeoJson = z.infer<typeof DairyBeltGeoJsonSchema>;
+
+export const LabRecordCreateRequestSchema = z.object({
+  union_id: z.string().min(1).max(64),
+  assay_type: AssayTypeSchema,
+  measured_afm1_ng_l: z.number().min(0).max(5000),
+  notes: z.string().max(280).nullable().optional(),
+}).strict();
+export type LabRecordCreateRequest = z.infer<typeof LabRecordCreateRequestSchema>;
+
+export const LabCalibrationRecordSchema = z.object({
+  record_id: z.string().uuid(),
+  union_id: z.string(),
+  org_id: z.string().uuid().nullable(),
+  recorded_by: z.string().uuid(),
+  assay_type: AssayTypeSchema,
+  measured_afm1_ng_l: z.number().min(0).max(5000),
+  calibration_factor: z.number().positive(),
+  notes: z.string().nullable(),
+  recorded_at_utc: z.string().datetime({ offset: true }),
+});
+export type LabCalibrationRecord = z.infer<typeof LabCalibrationRecordSchema>;
+
+export const LabRecalibrationRequestSchema = z.union([
+  z.object({ record_id: z.string().uuid() }).strict(),
+  z.object({
+    assay_type: AssayTypeSchema,
+    measured_afm1_ng_l: z.number().min(0).max(5000),
+    notes: z.string().max(280).nullable().optional(),
+  }).strict(),
+]);
+export type LabRecalibrationRequest = z.infer<typeof LabRecalibrationRequestSchema>;
+
+export const AlertDispatchRequestSchema = z.object({
+  union_ids: z.array(z.string().min(1).max(64)).min(1).max(50),
+  script_id: ScriptIdSchema,
+}).strict();
+export type AlertDispatchRequest = z.infer<typeof AlertDispatchRequestSchema>;
+
+export const AlertDispatchEntrySchema = z.object({
+  dispatch_id: z.string().uuid(),
+  union_id: z.string(),
+  org_id: z.string().uuid().nullable(),
+  dispatched_by: z.string().uuid().nullable(),
+  script_id: ScriptIdSchema,
+  recipients_count: z.number().int().min(0),
+  bangla_text: z.string(),
+  audio_asset_path: z.string(),
+  dispatched_at_utc: z.string().datetime({ offset: true }),
+});
+export type AlertDispatchEntry = z.infer<typeof AlertDispatchEntrySchema>;
+
+export const AlertDispatchResponseSchema = z.object({
+  total_recipients: z.number().int().min(0),
+  dispatches: z.array(AlertDispatchEntrySchema),
+});
+export type AlertDispatchResponse = z.infer<typeof AlertDispatchResponseSchema>;
 
 /* ============================================================================
  * 7. Commercial Verification Contracts (mirrors verification/schemas.py)
@@ -271,3 +371,41 @@ export const PassportVerifyResponseSchema = z.object({
   audit_logs: z.array(AuditLogItemSchema),
 });
 export type PassportVerifyResponse = z.infer<typeof PassportVerifyResponseSchema>;
+
+export const PassportIssueRequestSchema = z
+  .object({
+    lot_id: z.string().min(4).max(64),
+    union_id: z.string().min(1).max(64),
+    feed_mill_id: z.string().min(2).max(64),
+    verdict_tier: AdvisoryTierSchema,
+    damage_pct: z.number().min(0).max(100),
+    attestation_mode: z.literal("live_camera"),
+    image_b64: z.string().min(8).max(5_000_000),
+    captured_at_utc: z.string().datetime({ offset: true }).nullable().optional(),
+    capture_latitude: z.number().min(-90).max(90).nullable().optional(),
+    capture_longitude: z.number().min(-180).max(180).nullable().optional(),
+  })
+  .strict()
+  .refine(
+    (payload) =>
+      (payload.capture_latitude == null) ===
+      (payload.capture_longitude == null),
+    "Capture latitude and longitude must be provided together"
+  );
+export type PassportIssueRequest = z.infer<typeof PassportIssueRequestSchema>;
+
+export const LotPassportResponseSchema = z.object({
+  lot_id: z.string(),
+  union_id: z.string(),
+  feed_mill_id: z.string(),
+  verdict_tier: AdvisoryTierSchema,
+  damage_pct: z.number().min(0).max(100),
+  attestation_mode: z.literal("live_camera"),
+  phash_hex: z.string().min(16).max(32),
+  ed25519_signature_b64: z.string().min(16),
+  ledger_digest_sha256: z.string().length(64),
+  prev_ledger_digest_sha256: z.string().length(64),
+  issued_at_utc: z.string().datetime({ offset: true }),
+  qr_verify_url: z.string().min(1),
+});
+export type LotPassportResponse = z.infer<typeof LotPassportResponseSchema>;

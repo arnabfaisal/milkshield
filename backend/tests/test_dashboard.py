@@ -408,7 +408,21 @@ def test_lab_record_ingestion_and_bayesian_union_recalibration(
     assert len(list_resp.json()["records"]) == 1
     assert list_resp.json()["records"][0]["record_id"] == ingested["record_id"]
 
-    # 3. Bayesian recalibration on sherpur (baseline 14.0 GREEN) via ELISA 160.0 -> RED & rank #1
+    # 3. Recalculate from the uploaded record without inserting it a second time.
+    saved_record_recalibration = client.post(
+        "/api/v1/dashboard/unions/savar/recalibrate",
+        json={"record_id": ingested["record_id"]},
+        headers=processor_headers,
+    )
+    assert saved_record_recalibration.status_code == 200
+    assert saved_record_recalibration.json()["projected_afm1_ng_l"] == pytest.approx(119.0)
+    list_after_recalibration = client.get(
+        "/api/v1/dashboard/lab-records?union_id=savar",
+        headers=processor_headers,
+    )
+    assert len(list_after_recalibration.json()["records"]) == 1
+
+    # 4. Legacy one-call recalibration still ingests an assay and returns its updated summary.
     recal_resp = client.post(
         "/api/v1/dashboard/unions/sherpur/recalibrate",
         json={"assay_type": "ELISA", "measured_afm1_ng_l": 160.0},
@@ -421,12 +435,12 @@ def test_lab_record_ingestion_and_bayesian_union_recalibration(
     assert recal_body["risk_tier"] == "RED"
     assert recal_body["calibration_factor"] == pytest.approx(3.0)  # clamped max 3.0x
 
-    # 4. Overview queue reflects sherpur recalibrated to #1
+    # 5. Overview queue reflects sherpur recalibrated to #1
     overview = client.get("/api/v1/dashboard/overview", headers=processor_headers).json()
     assert overview["villages"][0]["union_id"] == "sherpur"
     assert overview["villages"][0]["risk_tier"] == "RED"
 
-    # 5. Strip assay has lower Bayesian weight (0.75) than HPLC (1.00)
+    # 6. Strip assay has lower Bayesian weight (0.75) than HPLC (1.00)
     strip_resp = client.post(
         "/api/v1/dashboard/unions/bera/recalibrate",
         json={"assay_type": "Strip", "measured_afm1_ng_l": 40.0},
@@ -437,12 +451,32 @@ def test_lab_record_ingestion_and_bayesian_union_recalibration(
     assert strip_resp.json()["projected_afm1_ng_l"] == pytest.approx(58.0)
     assert strip_resp.json()["risk_tier"] == "AMBER"
 
-    # 6. Unknown union returns 404 (checked as admin), negative/extra fields return 422
+    # 7. Unknown union returns 404 (checked as admin), invalid fields return 422
     assert (
         client.post(
             "/api/v1/dashboard/unions/unknown_hub/recalibrate",
             json={"assay_type": "ELISA", "measured_afm1_ng_l": 50.0},
             headers=admin_headers,
+        ).status_code
+        == 404
+    )
+    assert (
+        client.post(
+            "/api/v1/dashboard/unions/savar/recalibrate",
+            json={
+                "record_id": ingested["record_id"],
+                "assay_type": "ELISA",
+                "measured_afm1_ng_l": 55.0,
+            },
+            headers=processor_headers,
+        ).status_code
+        == 422
+    )
+    assert (
+        client.post(
+            "/api/v1/dashboard/unions/savar/recalibrate",
+            json={"record_id": str(uuid4())},
+            headers=processor_headers,
         ).status_code
         == 404
     )
@@ -454,6 +488,43 @@ def test_lab_record_ingestion_and_bayesian_union_recalibration(
         ).status_code
         == 422
     )
+    assert len(
+        client.get(
+            "/api/v1/dashboard/lab-records?union_id=savar",
+            headers=processor_headers,
+        ).json()["records"]
+    ) == 1
+
+
+def test_saved_lab_recalibration_respects_organization_scope(
+    wired_dashboard_client: tuple[TestClient, InMemoryDashboardRepository, DashboardService],
+    processor_headers: dict[str, str],
+) -> None:
+    client, _, _ = wired_dashboard_client
+    lab_response = client.post(
+        "/api/v1/dashboard/lab-records",
+        json={
+            "union_id": "savar",
+            "assay_type": "ELISA",
+            "measured_afm1_ng_l": 124.0,
+        },
+        headers=processor_headers,
+    )
+    assert lab_response.status_code == 201
+    record_id = lab_response.json()["record_id"]
+
+    other_org_headers = _make_headers(
+        role="processor",
+        org_id=_ORG_B,
+        scoped_union_ids=["savar"],
+    )
+    response = client.post(
+        "/api/v1/dashboard/unions/savar/recalibrate",
+        json={"record_id": record_id},
+        headers=other_org_headers,
+    )
+    assert response.status_code == 404
+    assert response.json()["error_code"] == "ERR_LAB_RECORD_NOT_FOUND"
     assert (
         client.post(
             "/api/v1/dashboard/lab-records",

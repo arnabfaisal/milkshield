@@ -51,6 +51,16 @@ class DashboardRepositoryProtocol(Protocol):
         update_union_baseline: bool = False,
     ) -> LabCalibrationRecord: ...
 
+    async def get_lab_calibration_by_id(
+        self,
+        record_id: UUID,
+        *,
+        union_id: str,
+        union_ids: set[str] | None,
+        org_id: UUID | None,
+        filter_by_org: bool,
+    ) -> LabCalibrationRecord | None: ...
+
     async def list_lab_calibrations(
         self,
         *,
@@ -246,6 +256,26 @@ class InMemoryDashboardRepository:
                 update={"calibration_factor": record.calibration_factor}
             )
         return persisted
+
+    async def get_lab_calibration_by_id(
+            self,
+            record_id: UUID,
+            *,
+            union_id: str,
+            union_ids: set[str] | None,
+            org_id: UUID | None,
+            filter_by_org: bool,
+    ) -> LabCalibrationRecord | None:
+            if union_ids is not None and union_id not in union_ids:
+                return None
+
+            for record in self._lab_records:
+                if record.record_id != record_id or record.union_id != union_id:
+                    continue
+                if filter_by_org and record.org_id != org_id:
+                    continue
+                return record
+            return None
 
     async def list_lab_calibrations(
         self,
@@ -577,6 +607,50 @@ class PostgresDashboardRepository:
             return await self._fallback_store.create_lab_calibration(
                 record,
                 update_union_baseline=update_union_baseline,
+            )
+
+    async def get_lab_calibration_by_id(
+        self,
+        record_id: UUID,
+        *,
+        union_id: str,
+        union_ids: set[str] | None,
+        org_id: UUID | None,
+        filter_by_org: bool,
+    ) -> LabCalibrationRecord | None:
+        if union_ids is not None and union_id not in union_ids:
+            return None
+
+        try:
+            async with self._session_factory() as session:
+                stmt = select(LabCalibration).where(
+                    LabCalibration.id == record_id,
+                    LabCalibration.union_id == union_id,
+                )
+                if filter_by_org:
+                    if org_id is None:
+                        stmt = stmt.where(LabCalibration.org_id.is_(None))
+                    else:
+                        stmt = stmt.where(LabCalibration.org_id == org_id)
+
+                records = list((await session.scalars(stmt)).all())
+                if not records:
+                    return None
+                return _lab_orm_to_record(records[0])
+        except (SQLAlchemyError, OSError) as exc:
+            if not self._allow_dev_fallback():
+                raise
+            logger.warning(
+                "PostgreSQL lab calibration lookup failed for %s (%s); using dev/test fallback store",
+                record_id,
+                exc,
+            )
+            return await self._fallback_store.get_lab_calibration_by_id(
+                record_id,
+                union_id=union_id,
+                union_ids=union_ids,
+                org_id=org_id,
+                filter_by_org=filter_by_org,
             )
 
     async def list_lab_calibrations(

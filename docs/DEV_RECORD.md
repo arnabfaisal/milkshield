@@ -1,7 +1,7 @@
 # MilkShield Development Record
 
 ## Current Status
-- **Stage:** Milestone 2 Farmer PWA Complete & Verified; real calibrated vision weights remain pending
+- **Stage:** Milestones 2–3 Farmer PWA and Processor Web Complete & Verified; real calibrated vision weights remain pending
 - **Reference UI:** Stored in `docs/reference-ui/`
 
 ## Architectural Decisions Log
@@ -28,7 +28,7 @@
 | `backend/dashboard` (PostGIS Map + Queue) | Dev B | Complete | Yes | `LabCalibration`/`AlertDispatch` models, `PostgresDashboardRepository` (PostGIS `ST_Centroid(ST_Collect(snapped_geom))` + `GROUP BY union_id`), `DashboardService` (Bayesian `KineticsService` calibration, fixed Bangla `AdvisoryService` bulk alerts), JWT RBAC & org/union tenant scoping, Alembic `0005` |
 | `ml/vision` (YOLOv11n → ONNX INT8) | Dev C | Phase 1 Artifact Ready | Yes | `schemas.py`, `mock_vision_fixtures.json`, `build_phase1_onnx.py` (`yolov11n_maize_int8.onnx`), `generate_audio_fixtures.py` |
 | `frontend/farmer-pwa` (Snap/Sense/Speak) | Dev D | Complete | Yes | Mobile-first capture, quality gating, local ONNX abstention, deterministic Bangla audio, What-If storage controls, Dexie offline queue and background sync; see Milestone 2 log and model limitations below |
-| `frontend/processor-web` (Leaflet/Recharts) | Dev D | Scaffold + Contracts | Baseline | `bd_dairy_belt.geojson`, `client.ts`/`mockAdapter.ts`, `/dashboard`, `/verify`, `/login` shells (`TODO(phase-2)` full UI) |
+| `frontend/processor-web` (Leaflet/Recharts) | Dev D | Complete | Yes | JWT role guards, village-aggregate offline map, snapshot analytics, testing queue, lab recalibration, fixed-script alerts, public passport proof, and live-camera issuance |
 
 ## Milestone 0 Verification Log (2026-11-27)
 - **Docker Compose Config:** `docker compose config --quiet` passed.
@@ -125,7 +125,26 @@
   - `git diff --check` and `node --check frontend/public/sw.js` → passed.
 - **Limitations:** The bundled 3.5 KB ONNX artifact is an untrained Phase 1 fixture and is marked `calibrated: false`; consequently live camera scans abstain and cannot sync as real predictions until calibrated weights are supplied. The supplied model does not expose gradients, so the UI activation preview is not gradient-based Grad-CAM and discloses that limitation. Successful real-backend scan synchronization remains to be verified against a running API.
 
+## Milestone 3 Verification Log — `frontend/processor-web`
+- **Implemented Files:** `frontend/src/app/{dashboard,login,verify}/`, `frontend/src/app/layout.tsx`, `frontend/src/app/globals.css`, `frontend/src/components/{auth,processor,verify}/`, `frontend/src/lib/api/`, `frontend/src/lib/verification/integrity.ts`, `frontend/src/lib/useNetworkStatus.ts`, `frontend/src/types/api.ts`, and `frontend/tests/unit/processor-web.test.ts`. `docs/ARCHITECTURE.md` records route boundaries, role/API contracts, offline map behavior, and the recalibration contract.
+- **Behavior Verified:**
+  - `/dashboard` requires a session with an allowed processor/cooperative/admin role; `/login` validates and stores short-lived auth tokens in tab-scoped session storage. Passport lookup and `/verify/[lotId]` remain public.
+  - The Leaflet map loads and validates the bundled dairy-belt GeoJSON and displays union-level aggregate markers only. OpenStreetMap tiles are optional online decoration; the map layer remains available offline. Recharts shows the current union snapshot and tier distribution, not a fabricated historical trend.
+  - The ranked queue, ELISA/strip/HPLC upload, saved-record-ID recalibration, and fixed human-reviewed Bangla warning dispatch are connected to the specified dashboard APIs. The assay is uploaded once; recalibration references its saved ID so it cannot create a duplicate record. The backend keeps its backward-compatible one-call recalibration payload.
+  - Public passport views display signature, pHash, ledger-digest and audit status; `INVALID_SIGNATURE`, `TAMPER_DETECTED`, and blocked pHash outcomes receive integrity alerts. Demo fixture results are clearly labeled as non-cryptographic. Authorized issuance uses live camera capture only; it does not offer a gallery upload.
+  - Loading, empty, offline, error, and success states are explicit. Interactive controls meet the 52px minimum at the 390x844 mobile viewport, including Leaflet zoom controls.
+  - Browser checks at 390x844 and 1280x800 covered login, role redirect, dashboard data/map/charts/queue/forms, offline banner, public lookup/detail, demo-proof labeling, layout overflow, and console errors. No console errors or horizontal overflow were observed.
+  - Safety audit confirmed deterministic fixed-script advisories with no LLM imports in farmer paths, fail-safe photo/weather abstention, RED Bangla/audio mapping, village-level PII exclusion, and pHash/Ed25519 tamper rejection. No user-facing toxin-free or absolute-safety claims were found.
+- **Executed Commands:**
+  - `./.venv/bin/pytest backend/tests/test_scans.py backend/tests/test_kinetics.py backend/tests/test_dashboard.py backend/tests/test_verification.py backend/tests/test_core_scaffold.py -q` → **48 passed** (1 deprecation warning).
+  - `./.venv/bin/pytest backend/tests/test_dashboard.py -q` → **10 passed**; `./.venv/bin/ruff check backend/app/modules/dashboard backend/tests/test_dashboard.py` → all checks passed.
+  - `npm --prefix frontend run typecheck` → passed (`tsc --noEmit`, 0 errors).
+  - `npm --prefix frontend test` → **18 tests passed** across 4 files.
+  - `npm --prefix frontend run build` → passed; Next.js 15.5.29 compiled and generated all 9 routes. The build ran from an isolated temporary source copy because an existing Next.js listener on port 3000 shares the workspace `.next` output.
+  - `git diff --check` → passed.
+- **Limitations:** Dashboard charts represent a current snapshot because the API does not provide historical observations. `NEXT_PUBLIC_USE_MOCK_API` defaults to mock mode: fixture data is visibly labeled and all write/issuance actions are disabled. Real JWT/API writes, camera permissions, and backend passport signatures require a configured live API. OSM tiles require connectivity; the bundled GeoJSON does not. A separate unfiltered `pytest backend/tests -q` run was stopped after more than four minutes without completing; the targeted safety suite above passed.
+
 ## Known Issues & Limitations
 - Initial prototype (`docs/reference-ui/milkshield_demo.html`) uses simulated inference. The current runnable `yolov11n_maize_int8.onnx` is an untrained fixture for E2E `onnxruntime-web` verification; replace it with calibrated White Maize weights and update the manifest before enabling live scan sync. Gradient-based Grad-CAM also requires a model/export that exposes gradients or equivalent saliency support.
 - **Docker Daemon Socket Permissions:** In the current dev host session, `/var/run/docker.sock` returned `permission denied` (`srw-rw---- 1 nobody nobody`), so live PostgreSQL+PostGIS container boot (`docker compose up --build`) could not be executed from this environment and remains pending host Docker group access (`docker compose up --build` + `alembic upgrade head` + `python -m app.db.seed_unions` + `python -m app.db.seed_users`). All services were verified via `docker compose config`, `alembic upgrade head --sql`, and live local `uvicorn` + `next start` runs.
-- All Milestone 1 backend modules (`auth`, `weather`, `kinetics`, `advisory`, `scans`, `dashboard`, `verification`) now run production repositories/services wired to PostgreSQL+PostGIS (without Redis per `docker-compose.yml` and `pyproject.toml`), degrading gracefully to dev/test in-memory or seed adapters when Postgres is offline in non-production dev/test mode while failing closed in production. The farmer PWA is implemented; the processor web surface remains a Phase 1 scaffold shell pending UI wiring.
+- All Milestone 1 backend modules (`auth`, `weather`, `kinetics`, `advisory`, `scans`, `dashboard`, `verification`) now run production repositories/services wired to PostgreSQL+PostGIS (without Redis per `docker-compose.yml` and `pyproject.toml`), degrading gracefully to dev/test in-memory or seed adapters when Postgres is offline in non-production dev/test mode while failing closed in production. The farmer PWA and processor web surfaces are implemented; calibrated model weights and live production integrations remain pending.

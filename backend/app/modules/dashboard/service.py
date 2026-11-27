@@ -326,16 +326,38 @@ class DashboardService:
         payload: LabResultCreate,
         actor: AuthenticatedUser,
     ) -> VillageRiskSummary:
-        """Persist lab assay and return Bayesian-recalibrated union risk summary."""
-        persisted = await self.ingest_lab_record(
-            LabRecordCreate(
+        """Recalculate from a stored lab record, retaining the legacy one-call mode."""
+        if payload.record_id is not None:
+            require_tenant_union_access(union_id, actor)
+            union_scope, filter_by_org, org_id = _resolve_actor_scope(actor)
+            persisted = await self._repo.get_lab_calibration_by_id(
+                payload.record_id,
                 union_id=union_id,
-                assay_type=payload.assay_type,
-                measured_afm1_ng_l=payload.measured_afm1_ng_l,
-                notes=payload.notes,
-            ),
-            actor,
-        )
+                union_ids=union_scope,
+                org_id=org_id,
+                filter_by_org=filter_by_org,
+            )
+            if persisted is None:
+                raise DomainNotFoundError(
+                    "Lab record not found for this union or organization.",
+                    error_code="ERR_LAB_RECORD_NOT_FOUND",
+                )
+        else:
+            if payload.assay_type is None or payload.measured_afm1_ng_l is None:
+                raise MilkShieldDomainError(
+                    "Provide a saved lab record ID or a complete assay result.",
+                    error_code="ERR_INVALID_LAB_RESULT",
+                )
+            persisted = await self.ingest_lab_record(
+                LabRecordCreate(
+                    union_id=union_id,
+                    assay_type=payload.assay_type,
+                    measured_afm1_ng_l=payload.measured_afm1_ng_l,
+                    notes=payload.notes,
+                ),
+                actor,
+            )
+
         rows = await self._repo.get_union_aggregates({persisted.union_id})
         if not rows:
             raise DomainNotFoundError(

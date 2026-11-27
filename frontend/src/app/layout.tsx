@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
+import "leaflet/dist/leaflet.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -20,7 +21,10 @@ export default function RootLayout({
       <body className="min-h-screen bg-slate-50 text-slate-900 antialiased overflow-x-hidden">
         <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
-            <Link href="/farmer" className="flex items-center gap-2.5">
+            <Link
+              href="/farmer"
+              className="flex min-h-[52px] items-center gap-2.5"
+            >
               <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-900 text-white">
                 <ShieldCheck className="h-5 w-5" />
               </span>
@@ -35,25 +39,31 @@ export default function RootLayout({
             </Link>
             <nav
               aria-label="MilkShield Surfaces"
-              className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 gap-1"
+              className="flex flex-wrap items-center bg-slate-100 p-1 rounded-xl border border-slate-200 gap-1"
             >
               <Link
                 href="/farmer"
-                className="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:bg-white hover:text-emerald-900 transition-colors"
+                className="inline-flex min-h-[52px] items-center rounded-lg px-3 text-xs font-semibold text-slate-700 transition-colors hover:bg-white hover:text-emerald-900"
               >
                 Farmer PWA
               </Link>
               <Link
                 href="/dashboard"
-                className="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:bg-white hover:text-emerald-900 transition-colors"
+                className="inline-flex min-h-[52px] items-center rounded-lg px-3 text-xs font-semibold text-slate-700 transition-colors hover:bg-white hover:text-emerald-900"
               >
                 Processor Dashboard
               </Link>
               <Link
                 href="/verify"
-                className="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:bg-white hover:text-emerald-900 transition-colors"
+                className="inline-flex min-h-[52px] items-center rounded-lg px-3 text-xs font-semibold text-slate-700 transition-colors hover:bg-white hover:text-emerald-900"
               >
                 Passport Verify
+              </Link>
+              <Link
+                href="/login"
+                className="inline-flex min-h-[52px] items-center whitespace-nowrap rounded-lg px-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-white hover:text-emerald-900"
+              >
+                Sign-In
               </Link>
             </nav>
           </div>

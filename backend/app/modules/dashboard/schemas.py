@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.modules.advisory.schemas import AdvisoryTier, ScriptId
 from app.modules.kinetics.schemas import AssayType
@@ -45,13 +45,31 @@ class DashboardOverviewResponse(BaseModel):
 
 
 class LabResultCreate(BaseModel):
-    """Payload for recalibrating a specific union via accredited lab assay."""
+    """Recalculate from a stored lab record, or use the legacy one-call assay body."""
 
     model_config = ConfigDict(extra="forbid")
 
-    assay_type: AssayType
-    measured_afm1_ng_l: float = Field(ge=0.0, le=5000.0)
+    record_id: UUID | None = None
+    assay_type: AssayType | None = None
+    measured_afm1_ng_l: float | None = Field(default=None, ge=0.0, le=5000.0)
     notes: str | None = Field(default=None, max_length=280)
+
+    @model_validator(mode="after")
+    def validate_recalibration_mode(self) -> LabResultCreate:
+        if self.record_id is not None:
+            if (
+                self.assay_type is not None
+                or self.measured_afm1_ng_l is not None
+                or self.notes is not None
+            ):
+                raise ValueError(
+                    "record_id mode cannot be combined with assay values or notes"
+                )
+        elif self.assay_type is None or self.measured_afm1_ng_l is None:
+            raise ValueError(
+                "Provide record_id or both assay_type and measured_afm1_ng_l"
+            )
+        return self
 
 
 class LabRecordCreate(BaseModel):

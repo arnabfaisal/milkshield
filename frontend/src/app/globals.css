@@ -17,3 +17,23 @@ body {
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
+
+.leaflet-container {
+  z-index: 0;
+  background: #f8fafc;
+  font-family: var(--font-inter);
+}
+
+.leaflet-control-attribution {
+  font-size: 9px;
+}
+
+.leaflet-control-zoom a,
+.leaflet-control-zoom a:hover,
+.leaflet-control-zoom button,
+.leaflet-control-zoom button:hover {
+  width: 52px !important;
+  height: 52px !important;
+  line-height: 52px !important;
+  font-size: 28px;
+}
