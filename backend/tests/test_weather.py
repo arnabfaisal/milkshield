@@ -19,7 +19,7 @@ from app.db.seed_unions import BANGLADESH_DAIRY_UNIONS
 from app.main import create_app
 from app.modules.advisory.service import AdvisoryService
 from app.modules.kinetics.schemas import KineticsInput
-from app.modules.kinetics.service import MockKineticsService
+from app.modules.kinetics.service import KineticsService
 from app.modules.scans.service import MockScanService, get_scan_service
 from app.modules.weather.client import (
     OpenMeteoClient,
@@ -352,7 +352,7 @@ async def test_weather_service_upstream_failure_returns_incomplete_and_never_gre
     assert weather.mean_rh_pct is None
 
     # Constitutional safety invariant: incomplete weather NEVER produces GREEN downstream
-    kinetics = MockKineticsService().simulate_risk(
+    kinetics = KineticsService().simulate_risk(
         KineticsInput(
             union_id="sherpur",
             feed_type="maize",
@@ -493,7 +493,7 @@ def weather_wired_client() -> Generator[tuple[TestClient, InMemoryWeatherReposit
     app.dependency_overrides[get_weather_service] = lambda: weather_service
     app.dependency_overrides[get_scan_service] = lambda: MockScanService(
         weather_service=weather_service,
-        kinetics_service=MockKineticsService(),
+        kinetics_service=KineticsService(),
         advisory_service=AdvisoryService(),
     )
     with TestClient(app) as test_client:
@@ -549,7 +549,7 @@ def test_scans_endpoint_with_live_weather_outage_abstains(
     app.dependency_overrides[get_weather_service] = lambda: outage_weather
     app.dependency_overrides[get_scan_service] = lambda: MockScanService(
         weather_service=outage_weather,
-        kinetics_service=MockKineticsService(),
+        kinetics_service=KineticsService(),
         advisory_service=AdvisoryService(),
     )
 

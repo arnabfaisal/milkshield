@@ -21,7 +21,7 @@
 | `core-scaffold` (Milestone 0 / Phase 1) | Tech Lead | Complete | Yes | Docker Compose, `.env.example`, Alembic `0001`, Pydantic/Zod contracts, ONNX/GeoJSON/`.ogg` fixtures, Mock adapters |
 | `backend/auth` (JWT + RBAC) | Dev A | Scaffold + Mock Ready | Baseline | `models.py`, `schemas.py`, `MockAuthService`, `require_roles` (`TODO(phase-2)` live PyJWT) |
 | `backend/weather` (Open-Meteo + Cache) | Dev A | Complete | Yes | `client.py` (async `httpx` ERA5 + Forecast), `repository.py` (PostGIS centroid + 6h `WeatherCache`), `service.py` (`past_days` gap-stitching, `incomplete_weather` abstention, 06:00 BST scheduler), `router.py` |
-| `backend/kinetics` (*A. flavus* + AFM1) | Dev A | Scaffold + Mock Ready | Baseline | `constants.py`, `schemas.py`, `MockKineticsService` (`TODO(phase-2)` SciPy hourly model) |
+| `backend/kinetics` (*A. flavus* + AFM1) | Dev A | Complete | Yes | `constants.py` (cardinal limits, aw, hepatic transfer, EU 50 ng/L, Fattah & Habib 2026 baselines), `schemas.py`, `KineticsService` (NumPy/SciPy hourly integration, 7d trajectory, What-If deltas, fail-safe abstention), `router.py` |
 | `backend/advisory` (Bangla Rule Engine) | Dev B | Complete | Yes | Deterministic rules + `constants_scripts.py` synced with `docs/contracts/advisories.v1.json` |
 | `backend/scans` (Anonymous Sync + Privacy) | Dev B | Scaffold + Mock Ready | Baseline | `FeedScan` model, `MockScanService` (`TODO(phase-2)` PostGIS persistence & rate limiting) |
 | `backend/verification` (pHash + Ed25519) | Dev B | Scaffold + Mock Ready | Baseline | `LotPassport`/`SecurityAuditLog` models, ephemeral `PyNaCl` `MockVerificationService` (`TODO(phase-2)` ImageHash + DB) |
@@ -49,7 +49,17 @@
   - `./.venv/bin/pytest backend/tests -v` → **19 passed** (`6` core scaffold + `13` weather unit, mocked-HTTP, repository, and FastAPI router tests) in `0.53s`.
   - `./.venv/bin/ruff check backend` → **All checks passed!** (`0` errors).
 
+## Milestone 1 Verification Log — `backend/kinetics` (2026-11-27)
+- **Implemented Files:** `backend/app/modules/kinetics/constants.py`, `backend/app/modules/kinetics/schemas.py`, `backend/app/modules/kinetics/service.py`, `backend/app/modules/kinetics/router.py`, `backend/app/modules/scans/service.py` (vision fail-safe propagation + `KineticsService` wiring), `backend/tests/test_kinetics.py`, `backend/tests/test_weather.py` (`KineticsService` reference update).
+- **Behavior Verified:**
+  - Centralized all peer-reviewed scientific & regulatory constants in `constants.py` with citations (*A. flavus* cardinal temperatures `10.0 / 32.5 / 37.5 / 42.0 °C`, `aw >= 0.78` / `RH 75%` threshold, bovine hepatic carry-over `1.7%–2.5%` on `4.5 kg/d` concentrate & `9.0 L/d` yield, EU Reg `2023/915` `50 ng/L` AFM1 ceiling, Fattah & Habib `2026` `83%` exceedance & union baselines).
+  - Hourly NumPy/SciPy (`scipy.integrate.trapezoid`) cumulative fungal proliferation + logistic AFB1 accumulation outputting `risk_score`, `days_to_high_risk` countdown, `trajectory_7d`, What-If `intervention_deltas` (`sundry`, `pics`), `carryover_range_ng_l`, and `eu_limit_exceedance_ratio`.
+  - Monotonicity property tests across monsoon temperature (`25–37°C`), RH (`75–99%`), kernel damage (`0–60%`), and 40 randomized dominated monsoon pairs; dry-season Bogura vs. Savar moderate vs. Sirajganj monsoon fixtures; fail-safe `ABSTAIN` propagation on `incomplete_weather` and failed vision quality (`BLUR`, `UNDEREXPOSED`, `OVEREXPOSED`).
+- **Executed Commands:**
+  - `./.venv/bin/pytest backend/tests -v` → **27 passed** (`6` core scaffold + `8` kinetics unit/property/safety/router tests + `13` weather tests) in `0.79s`.
+  - `./.venv/bin/ruff check backend` → **All checks passed!** (`0` errors).
+
 ## Known Issues & Limitations
 - Initial prototype (`docs/reference-ui/milkshield_demo.html`) uses simulated inference; Phase 1–2 ships a valid runnable `yolov11n_maize_int8.onnx` artifact for E2E `onnxruntime-web` verification, to be swapped with Colab/Kaggle-trained White Maize weights without code changes.
 - **Docker Daemon Socket Permissions:** In the current dev host session, `/var/run/docker.sock` returned `permission denied` (`srw-rw---- 1 nobody nobody`), so live PostgreSQL+PostGIS container boot (`docker compose up --build`) could not be executed from this environment and remains pending host Docker group access (`docker compose up --build` + `alembic upgrade head` + `python -m app.db.seed_unions`). All services were verified via `docker compose config`, `alembic upgrade head --sql`, and live local `uvicorn` + `next start` runs.
-- Remaining Phase 1 domain services (`auth`, `kinetics`, `scans`, `dashboard`, `verification`) run via deterministic `Mock*Service` adapters marked `TODO(phase-2)` until their Milestone 1 live implementations are completed. (Weather caching uses PostgreSQL `weather_cache` without Redis per `docker-compose.yml` and `pyproject.toml`, and degrades gracefully to seed union centroids when Postgres is offline in local/test runs.)
+- Remaining Phase 1 domain services (`auth`, `scans`, `dashboard`, `verification`) run via deterministic `Mock*Service` adapters marked `TODO(phase-2)` until their Milestone 1 live implementations are completed. (Weather caching uses PostgreSQL `weather_cache` without Redis per `docker-compose.yml` and `pyproject.toml`, and degrades gracefully to seed union centroids when Postgres is offline in local/test runs.)

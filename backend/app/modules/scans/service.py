@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 
 from app.modules.advisory.service import AdvisoryService, get_advisory_service
 from app.modules.kinetics.schemas import KineticsInput
-from app.modules.kinetics.service import MockKineticsService, get_kinetics_service
+from app.modules.kinetics.service import KineticsService, get_kinetics_service
 from app.modules.scans.schemas import (
     BatchSyncRequest,
     BatchSyncResponse,
@@ -25,7 +25,7 @@ class MockScanService:
     def __init__(
         self,
         weather_service: WeatherService,
-        kinetics_service: MockKineticsService,
+        kinetics_service: KineticsService,
         advisory_service: AdvisoryService,
     ) -> None:
         self._weather = weather_service
@@ -45,6 +45,9 @@ class MockScanService:
                 damaged_kernel_pct=payload.vision_summary.damaged_kernel_pct,
                 days_stored=payload.days_stored,
                 intervention=payload.intervention,
+                vision_status=payload.vision_summary.status,
+                vision_quality_passed=payload.vision_summary.quality_passed,
+                vision_rejection_reason=payload.vision_summary.rejection_reason,
             ),
             weather,
         )
