@@ -21,6 +21,13 @@ depends_on: tuple[str, ...] | None = None
 
 def upgrade() -> None:
     op.execute("CREATE EXTENSION IF NOT EXISTS postgis")
+    op.alter_column(
+        "alembic_version",
+        "version_num",
+        existing_type=sa.String(length=32),
+        type_=sa.String(length=128),
+        existing_nullable=False,
+    )
 
     op.create_table(
         "dairy_unions",
@@ -184,3 +191,10 @@ def downgrade() -> None:
     op.drop_table("users")
     op.drop_index("idx_dairy_unions_centroid_geom", table_name="dairy_unions", postgresql_using="gist")
     op.drop_table("dairy_unions")
+    op.alter_column(
+        "alembic_version",
+        "version_num",
+        existing_type=sa.String(length=128),
+        type_=sa.String(length=32),
+        existing_nullable=False,
+    )
