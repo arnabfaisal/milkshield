@@ -1,0 +1,4 @@
+{
+  "model_version": "yolov11n-maize-int8-phase1-untrained",
+  "calibrated": false
+}

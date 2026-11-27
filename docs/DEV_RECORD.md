@@ -1,7 +1,7 @@
 # MilkShield Development Record
 
 ## Current Status
-- **Stage:** Milestone 0 / Phase 1 Core Scaffold Complete & Verified (Ready for Milestone 1 Parallel Module Implementation)
+- **Stage:** Milestone 2 Farmer PWA Complete & Verified; real calibrated vision weights remain pending
 - **Reference UI:** Stored in `docs/reference-ui/`
 
 ## Architectural Decisions Log
@@ -27,7 +27,7 @@
 | `backend/verification` (pHash + Ed25519) | Dev B | Complete | Yes | `LotPassport`/`SecurityAuditLog` PostGIS models, `PostgresVerificationRepository`, `VerificationService` (`ImageHash` 64-bit pHash Hamming `<= 5` check, live-camera/GPS/timestamp attestation, `PyNaCl` Ed25519 signing/verification from env keys), JWT RBAC (`feed_mill`/`processor`/`admin`) & tenant union guard, Alembic `0004` |
 | `backend/dashboard` (PostGIS Map + Queue) | Dev B | Complete | Yes | `LabCalibration`/`AlertDispatch` models, `PostgresDashboardRepository` (PostGIS `ST_Centroid(ST_Collect(snapped_geom))` + `GROUP BY union_id`), `DashboardService` (Bayesian `KineticsService` calibration, fixed Bangla `AdvisoryService` bulk alerts), JWT RBAC & org/union tenant scoping, Alembic `0005` |
 | `ml/vision` (YOLOv11n → ONNX INT8) | Dev C | Phase 1 Artifact Ready | Yes | `schemas.py`, `mock_vision_fixtures.json`, `build_phase1_onnx.py` (`yolov11n_maize_int8.onnx`), `generate_audio_fixtures.py` |
-| `frontend/farmer-pwa` (Snap/Sense/Speak) | Dev D | Scaffold + Contracts | Baseline | Zod `api.ts`, `mockVisionAdapter.ts`, `.ogg` fixtures, `sw.js`, `/farmer` shell (`TODO(phase-2)` full UI) |
+| `frontend/farmer-pwa` (Snap/Sense/Speak) | Dev D | Complete | Yes | Mobile-first capture, quality gating, local ONNX abstention, deterministic Bangla audio, What-If storage controls, Dexie offline queue and background sync; see Milestone 2 log and model limitations below |
 | `frontend/processor-web` (Leaflet/Recharts) | Dev D | Scaffold + Contracts | Baseline | `bd_dairy_belt.geojson`, `client.ts`/`mockAdapter.ts`, `/dashboard`, `/verify`, `/login` shells (`TODO(phase-2)` full UI) |
 
 ## Milestone 0 Verification Log (2026-11-27)
@@ -110,7 +110,22 @@
   - `./.venv/bin/ruff check backend` → **All checks passed!** (`0` errors).
   - `../.venv/bin/alembic upgrade head --sql` (from `backend/`) → compiled `0001_initial_postgis -> 0002_auth_tenant_scoping -> 0003_scans_postgis_persistence -> 0004_verification_lot_passports -> 0005_dashboard_lab_org_calibration` cleanly.
 
+## Milestone 2 Verification Log — `frontend/farmer-pwa`
+- **Implemented Files:** `frontend/src/app/farmer/page.tsx`, `frontend/src/components/farmer/FeedCanvas.tsx`, `frontend/src/components/farmer/Afm1TrajectoryChart.tsx`, `frontend/src/lib/vision/onnxVision.ts`, `frontend/src/lib/offline/db.ts`, `frontend/src/lib/api/scanSync.ts`, `frontend/src/lib/api/weather.ts`, `frontend/src/lib/audio/banglaPlayer.ts`, `frontend/src/lib/kinetics/localKinetics.ts`, `frontend/public/sw.js`, `frontend/public/models/manifest.json`, and focused tests in `frontend/tests/unit/`.
+- **Behavior Verified:**
+  - Responsive `/farmer` capture flow for rear-camera and gallery images, mobile-first layout, explicit loading/empty/offline/error/success states, and 52px minimum touch targets at 390x844.
+  - Brightness/blur quality gate before local ONNX Runtime Web inference; low-quality, missing-weather, and uncalibrated-model cases abstain rather than defaulting to GREEN. Images remain in memory and are not included in scan submissions by default.
+  - Deterministic advisory script/audio selection using the bundled Bangla OGG files, with Web Audio chime fallback; no generative LLM text or runtime calls.
+  - Sun-Dry and Airtight PICS Bag What-If toggles, union weather cache, anonymous IndexedDB device identity and queued scan records, and foreground/service-worker sync paths targeting `POST /api/v1/scans` and batch `POST /api/v1/scans/sync` (`{items: [...]}`).
+  - Browser validation at 390x844 and 1280x800 checked layout/overflow, touch targets, What-If controls, audio replay, weather caching, service-worker precache, and local ONNX execution/abstention.
+- **Executed Commands:**
+  - `npm --prefix frontend run typecheck` → passed (`tsc --noEmit`, 0 errors).
+  - `npm --prefix frontend test` → **11 tests passed** across 3 files.
+  - `npm --prefix frontend run build` → passed; Next.js compiled and generated all 9 routes.
+  - `git diff --check` and `node --check frontend/public/sw.js` → passed.
+- **Limitations:** The bundled 3.5 KB ONNX artifact is an untrained Phase 1 fixture and is marked `calibrated: false`; consequently live camera scans abstain and cannot sync as real predictions until calibrated weights are supplied. The supplied model does not expose gradients, so the UI activation preview is not gradient-based Grad-CAM and discloses that limitation. Successful real-backend scan synchronization remains to be verified against a running API.
+
 ## Known Issues & Limitations
-- Initial prototype (`docs/reference-ui/milkshield_demo.html`) uses simulated inference; Phase 1–2 ships a valid runnable `yolov11n_maize_int8.onnx` artifact for E2E `onnxruntime-web` verification, to be swapped with Colab/Kaggle-trained White Maize weights without code changes.
+- Initial prototype (`docs/reference-ui/milkshield_demo.html`) uses simulated inference. The current runnable `yolov11n_maize_int8.onnx` is an untrained fixture for E2E `onnxruntime-web` verification; replace it with calibrated White Maize weights and update the manifest before enabling live scan sync. Gradient-based Grad-CAM also requires a model/export that exposes gradients or equivalent saliency support.
 - **Docker Daemon Socket Permissions:** In the current dev host session, `/var/run/docker.sock` returned `permission denied` (`srw-rw---- 1 nobody nobody`), so live PostgreSQL+PostGIS container boot (`docker compose up --build`) could not be executed from this environment and remains pending host Docker group access (`docker compose up --build` + `alembic upgrade head` + `python -m app.db.seed_unions` + `python -m app.db.seed_users`). All services were verified via `docker compose config`, `alembic upgrade head --sql`, and live local `uvicorn` + `next start` runs.
-- All Milestone 1 backend modules (`auth`, `weather`, `kinetics`, `advisory`, `scans`, `dashboard`, `verification`) now run production repositories/services wired to PostgreSQL+PostGIS (without Redis per `docker-compose.yml` and `pyproject.toml`), degrading gracefully to dev/test in-memory or seed adapters when Postgres is offline in non-production dev/test mode while failing closed in production. Frontend surfaces (`frontend/farmer-pwa` and `frontend/processor-web`) remain Phase 1 scaffold shells pending Milestone 2 UI wiring.
+- All Milestone 1 backend modules (`auth`, `weather`, `kinetics`, `advisory`, `scans`, `dashboard`, `verification`) now run production repositories/services wired to PostgreSQL+PostGIS (without Redis per `docker-compose.yml` and `pyproject.toml`), degrading gracefully to dev/test in-memory or seed adapters when Postgres is offline in non-production dev/test mode while failing closed in production. The farmer PWA is implemented; the processor web surface remains a Phase 1 scaffold shell pending UI wiring.

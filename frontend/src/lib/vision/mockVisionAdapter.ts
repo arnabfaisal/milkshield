@@ -1,6 +1,7 @@
 import { VisionResult, VisionResultSchema } from "@/types/api";
 
 export type VisionPresetId = "sirajganj" | "savar" | "bogura" | "blurry";
+export type MockPresetName = VisionPresetId;
 
 function makeZeroGrid(): number[][] {
   return Array.from({ length: 16 }, () => Array.from({ length: 16 }, () => 0));
