@@ -12,6 +12,7 @@ from nacl.signing import SigningKey
 
 from app.core.exceptions import MilkShieldDomainError
 from app.modules.auth.schemas import AuthenticatedUser
+from app.modules.auth.service import require_tenant_union_access
 from app.modules.verification.schemas import (
     AuditLogItem,
     LotPassportResponse,
@@ -62,7 +63,7 @@ class MockVerificationService:
         payload: PassportIssueRequest,
         actor: AuthenticatedUser,
     ) -> LotPassportResponse:
-        _ = actor
+        require_tenant_union_access(payload.union_id, actor)
         if payload.attestation_mode != "live_camera":
             raise MilkShieldDomainError(
                 "Commercial issuance requires live-camera attestation; gallery uploads are blocked.",

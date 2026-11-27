@@ -1,10 +1,13 @@
-"""Scans service interface and Phase 1 deterministic mock orchestration."""
+"""Scans service interface with anonymous device validation, rate limiting, and orchestration."""
 
 from __future__ import annotations
 
 from datetime import UTC, datetime
 
+from app.db.seed_unions import BANGLADESH_DAIRY_UNIONS
 from app.modules.advisory.service import AdvisoryService, get_advisory_service
+from app.modules.auth.rate_limit import SlidingWindowRateLimiter
+from app.modules.auth.service import validate_anonymous_device_context
 from app.modules.kinetics.schemas import KineticsInput
 from app.modules.kinetics.service import KineticsService, get_kinetics_service
 from app.modules.scans.schemas import (
@@ -15,11 +18,13 @@ from app.modules.scans.schemas import (
 )
 from app.modules.weather.service import WeatherService, get_weather_service
 
+_KNOWN_SEED_UNIONS = frozenset(u.union_id for u in BANGLADESH_DAIRY_UNIONS)
+
 
 class MockScanService:
-    """Phase 1 scan orchestration adapter using Weather/Kinetics/Advisory services.
+    """Scan orchestration service using Weather/Kinetics/Advisory + anonymous field validation.
 
-    TODO(phase-2): Add PostGIS FeedScan repository idempotency and per-device rate limiting.
+    TODO(phase-2): Add PostGIS FeedScan repository persistence and client_scan_uuid idempotency.
     """
 
     def __init__(
@@ -27,13 +32,37 @@ class MockScanService:
         weather_service: WeatherService,
         kinetics_service: KineticsService,
         advisory_service: AdvisoryService,
+        rate_limiter: SlidingWindowRateLimiter | None = None,
     ) -> None:
         self._weather = weather_service
         self._kinetics = kinetics_service
         self._advisory = advisory_service
+        self._rate_limiter = rate_limiter
 
-    async def process_scan(self, payload: ScanCreateRequest, client_ip: str = "127.0.0.1") -> ScanResponse:
-        _ = client_ip
+    async def _check_union_exists(self, union_id: str) -> bool:
+        if hasattr(self._weather, "union_exists"):
+            return bool(await self._weather.union_exists(union_id))
+        return union_id in _KNOWN_SEED_UNIONS
+
+    async def process_scan(
+        self,
+        payload: ScanCreateRequest,
+        client_ip: str = "127.0.0.1",
+        *,
+        rate_limiter: SlidingWindowRateLimiter | None = None,
+    ) -> ScanResponse:
+        active_limiter = rate_limiter or self._rate_limiter
+        union_ok = await self._check_union_exists(payload.union_id)
+        validate_anonymous_device_context(
+            device_client_id=payload.device_client_id,
+            client_scan_uuid=payload.client_scan_uuid,
+            union_id=payload.union_id,
+            union_exists=union_ok,
+            client_ip=client_ip,
+            rate_limiter=active_limiter,
+            units=1,
+        )
+
         # Privacy invariant: drop raw photo payload unless opt-in is explicitly True
         photo_retained = bool(payload.share_photo_opt_in and payload.photo_b64)
 
@@ -68,7 +97,11 @@ class MockScanService:
         )
 
     async def batch_sync_offline_scans(
-        self, payload: BatchSyncRequest, client_ip: str = "127.0.0.1"
+        self,
+        payload: BatchSyncRequest,
+        client_ip: str = "127.0.0.1",
+        *,
+        rate_limiter: SlidingWindowRateLimiter | None = None,
     ) -> BatchSyncResponse:
         seen_uuids: set[str] = set()
         results: list[ScanResponse] = []
@@ -77,7 +110,13 @@ class MockScanService:
             if key in seen_uuids:
                 continue
             seen_uuids.add(key)
-            results.append(await self.process_scan(item, client_ip=client_ip))
+            results.append(
+                await self.process_scan(
+                    item,
+                    client_ip=client_ip,
+                    rate_limiter=rate_limiter,
+                )
+            )
         return BatchSyncResponse(processed_count=len(results), results=results)
 
 

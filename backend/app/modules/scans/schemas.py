@@ -6,13 +6,15 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.modules.advisory.schemas import AdvisoryVerdict
 from app.modules.kinetics.schemas import FeedType, InterventionType, KineticsResult
 
 
 class VisionSummaryInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     status: Literal["OK", "ABSTAIN"]
     quality_passed: bool
     rejection_reason: Literal["BLUR", "UNDEREXPOSED", "OVEREXPOSED"] | None = None
@@ -21,6 +23,9 @@ class VisionSummaryInput(BaseModel):
 
 
 class ScanCreateRequest(BaseModel):
+    # Forbid unknown fields so farmer PII (phone, name, NID, raw GPS) is rejected at ingress.
+    model_config = ConfigDict(extra="forbid")
+
     client_scan_uuid: UUID
     device_client_id: UUID
     union_id: str = Field(min_length=1, max_length=64)
@@ -42,6 +47,8 @@ class ScanResponse(BaseModel):
 
 
 class BatchSyncRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     items: list[ScanCreateRequest] = Field(min_length=1, max_length=50)
 
 

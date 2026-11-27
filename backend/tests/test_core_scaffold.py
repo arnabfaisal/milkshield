@@ -76,28 +76,49 @@ def test_scan_abstention_and_privacy_invariants(client: TestClient) -> None:
     assert body["photo_retained"] is False
 
     # 2. Missing weather history MUST abstain and never default to GREEN
-    outage_payload = {
-        "client_scan_uuid": str(uuid4()),
-        "device_client_id": str(uuid4()),
-        "union_id": "weather_outage",
-        "feed_type": "maize",
-        "vision_summary": {
-            "status": "OK",
-            "quality_passed": True,
-            "rejection_reason": None,
-            "damaged_kernel_pct": 3.0,
-            "model_version": "yolov11n-maize-int8-v1.0",
-        },
-        "days_stored": 4,
-        "intervention": "none",
-        "share_photo_opt_in": False,
-    }
-    outage_resp = client.post("/api/v1/scans", json=outage_payload)
-    assert outage_resp.status_code == 201
-    outage_body = outage_resp.json()
-    assert outage_body["kinetics"]["status"] == "ABSTAIN"
-    assert outage_body["advisory"]["tier"] == "ABSTAIN"
-    assert outage_body["advisory"]["script_id"] == "MS_ABSTAIN_WEATHER_01"
+    from app.modules.weather.schemas import UnionWeatherSeries
+    from app.modules.weather.service import get_weather_service
+
+    class _OutageWeatherStub:
+        async def union_exists(self, union_id: str) -> bool:
+            return union_id == "sherpur"
+
+        async def get_union_weather_series(self, union_id: str) -> UnionWeatherSeries:
+            return UnionWeatherSeries(
+                union_id=union_id,
+                status="incomplete_weather",
+                fetched_at_utc=None,
+                mean_temp_c=None,
+                mean_rh_pct=None,
+                hourly_series=[],
+            )
+
+    client.app.dependency_overrides[get_weather_service] = lambda: _OutageWeatherStub()  # type: ignore[union-attr]
+    try:
+        outage_payload = {
+            "client_scan_uuid": str(uuid4()),
+            "device_client_id": str(uuid4()),
+            "union_id": "sherpur",
+            "feed_type": "maize",
+            "vision_summary": {
+                "status": "OK",
+                "quality_passed": True,
+                "rejection_reason": None,
+                "damaged_kernel_pct": 3.0,
+                "model_version": "yolov11n-maize-int8-v1.0",
+            },
+            "days_stored": 4,
+            "intervention": "none",
+            "share_photo_opt_in": False,
+        }
+        outage_resp = client.post("/api/v1/scans", json=outage_payload)
+        assert outage_resp.status_code == 201
+        outage_body = outage_resp.json()
+        assert outage_body["kinetics"]["status"] == "ABSTAIN"
+        assert outage_body["advisory"]["tier"] == "ABSTAIN"
+        assert outage_body["advisory"]["script_id"] == "MS_ABSTAIN_WEATHER_01"
+    finally:
+        client.app.dependency_overrides.clear()  # type: ignore[union-attr]
 
 
 def test_dashboard_rbac_and_village_privacy(

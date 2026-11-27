@@ -57,6 +57,19 @@ class Settings(BaseSettings):
     open_meteo_timeout_seconds: float = Field(default=5.0, alias="OPEN_METEO_TIMEOUT_SECONDS")
     weather_cache_ttl_seconds: int = Field(default=21600, alias="WEATHER_CACHE_TTL_SECONDS")
 
+    scan_rate_limit_device_per_minute: int = Field(
+        default=10, alias="SCAN_RATE_LIMIT_DEVICE_PER_MINUTE"
+    )
+    scan_rate_limit_ip_per_minute: int = Field(
+        default=60, alias="SCAN_RATE_LIMIT_IP_PER_MINUTE"
+    )
+    scan_rate_limit_window_seconds: int = Field(
+        default=60, alias="SCAN_RATE_LIMIT_WINDOW_SECONDS"
+    )
+    dev_seed_password: str = Field(
+        default="MilkShield!Dev2026", alias="DEV_SEED_PASSWORD"
+    )
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]

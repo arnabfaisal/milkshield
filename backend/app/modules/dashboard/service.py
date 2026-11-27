@@ -1,19 +1,23 @@
-"""Dashboard service interface and Phase 1 deterministic mock adapter."""
+"""Dashboard service interface with tenant/organization scoping and Phase 1 mock store."""
 
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from functools import lru_cache
 from uuid import uuid4
 
 from app.core.exceptions import DomainNotFoundError
 from app.modules.advisory.schemas import AdvisoryTier
 from app.modules.auth.schemas import AuthenticatedUser
+from app.modules.auth.service import filter_scoped_unions, require_tenant_union_access
 from app.modules.dashboard.schemas import (
     AlertDispatchEntry,
     AlertDispatchRequest,
     AlertDispatchResponse,
     DashboardKpis,
     DashboardOverviewResponse,
+    LabCalibrationRecord,
+    LabRecordsResponse,
     LabResultCreate,
     VillageRiskSummary,
 )
@@ -123,15 +127,51 @@ _SEED_VILLAGES: list[VillageRiskSummary] = [
 
 
 class MockDashboardService:
-    """Deterministic Phase 1 village-aggregation dashboard adapter.
+    """Tenant-scoped village-aggregation dashboard adapter.
 
     TODO(phase-2): Replace with PostGIS GROUP BY union_id queries and DB persistence.
     """
 
+    def __init__(self) -> None:
+        self._lab_records: list[LabCalibrationRecord] = []
+
+    def reset(self) -> None:
+        """Clear in-memory lab calibration records (for test isolation)."""
+        self._lab_records.clear()
+
+    def _latest_org_lab_override(
+        self, union_id: str, actor: AuthenticatedUser
+    ) -> LabCalibrationRecord | None:
+        for rec in reversed(self._lab_records):
+            if rec.union_id != union_id:
+                continue
+            if actor.role == "admin" or rec.org_id == actor.org_id:
+                return rec
+        return None
+
     async def get_village_overview(self, actor: AuthenticatedUser) -> DashboardOverviewResponse:
-        _ = actor
+        scoped = filter_scoped_unions(_SEED_VILLAGES, actor, lambda v: v.union_id)
+        hydrated: list[VillageRiskSummary] = []
+        for village in scoped:
+            override = self._latest_org_lab_override(village.union_id, actor)
+            if override is not None:
+                hydrated.append(
+                    village.model_copy(
+                        update={
+                            "projected_afm1_ng_l": override.measured_afm1_ng_l,
+                            "risk_tier": _tier_from_afm1(override.measured_afm1_ng_l),
+                            "last_lab_note": (
+                                f"{override.measured_afm1_ng_l} ng/L "
+                                f"({override.assay_type} • just now)"
+                            ),
+                        }
+                    )
+                )
+            else:
+                hydrated.append(village)
+
         sorted_villages = sorted(
-            _SEED_VILLAGES,
+            hydrated,
             key=lambda v: v.projected_afm1_ng_l,
             reverse=True,
         )
@@ -148,16 +188,51 @@ class MockDashboardService:
             generated_at_utc=datetime.now(UTC),
         )
 
+    async def list_lab_records(
+        self,
+        actor: AuthenticatedUser,
+        *,
+        union_id: str | None = None,
+    ) -> LabRecordsResponse:
+        """Return lab calibration records strictly scoped to actor's organization and unions."""
+        if union_id is not None:
+            require_tenant_union_access(union_id, actor)
+
+        visible: list[LabCalibrationRecord] = []
+        for rec in self._lab_records:
+            if union_id is not None and rec.union_id != union_id:
+                continue
+            if actor.role == "admin":
+                visible.append(rec)
+                continue
+            if rec.union_id not in actor.effective_union_scope:
+                continue
+            if actor.role == "processor" and rec.org_id != actor.org_id:
+                continue
+            visible.append(rec)
+        return LabRecordsResponse(records=list(reversed(visible)))
+
     async def record_lab_recalibration(
         self,
         union_id: str,
         payload: LabResultCreate,
         actor: AuthenticatedUser,
     ) -> VillageRiskSummary:
-        _ = actor
+        require_tenant_union_access(union_id, actor)
         for village in _SEED_VILLAGES:
             if village.union_id == union_id:
                 new_afm1 = round(payload.measured_afm1_ng_l, 1)
+                self._lab_records.append(
+                    LabCalibrationRecord(
+                        record_id=uuid4(),
+                        union_id=union_id,
+                        org_id=actor.org_id,
+                        recorded_by=actor.user_id,
+                        assay_type=payload.assay_type,
+                        measured_afm1_ng_l=new_afm1,
+                        recorded_at_utc=datetime.now(UTC),
+                    )
+                )
                 return village.model_copy(
                     update={
                         "projected_afm1_ng_l": new_afm1,
@@ -172,7 +247,9 @@ class MockDashboardService:
         payload: AlertDispatchRequest,
         actor: AuthenticatedUser,
     ) -> AlertDispatchResponse:
-        _ = actor
+        for uid in payload.union_ids:
+            require_tenant_union_access(uid, actor)
+
         village_map = {v.union_id: v for v in _SEED_VILLAGES}
         now = datetime.now(UTC)
         entries: list[AlertDispatchEntry] = []
@@ -194,6 +271,7 @@ class MockDashboardService:
         return AlertDispatchResponse(total_recipients=total, dispatches=entries)
 
 
+@lru_cache(maxsize=1)
 def get_dashboard_service() -> MockDashboardService:
     """Dependency returning the active DashboardService."""
     return MockDashboardService()

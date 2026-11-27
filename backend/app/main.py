@@ -12,6 +12,7 @@ from app.core.config import get_settings
 from app.core.database import check_db_health
 from app.core.exceptions import register_exception_handlers
 from app.modules.advisory.router import router as advisory_router
+from app.modules.auth.rate_limit import SlidingWindowRateLimiter
 from app.modules.auth.router import router as auth_router
 from app.modules.dashboard.router import router as dashboard_router
 from app.modules.kinetics.router import router as kinetics_router
@@ -36,6 +37,11 @@ def create_app() -> FastAPI:
         title="MilkShield API",
         version="0.1.0",
         description="Zero-hardware aflatoxin early-warning platform (Snap, Sense, Speak).",
+    )
+    app.state.scan_rate_limiter = SlidingWindowRateLimiter(
+        max_per_device=settings.scan_rate_limit_device_per_minute,
+        max_per_ip=settings.scan_rate_limit_ip_per_minute,
+        window_seconds=settings.scan_rate_limit_window_seconds,
     )
 
     app.add_middleware(

@@ -277,6 +277,10 @@ class WeatherService:
             refreshed_at_utc=datetime.now(UTC),
         )
 
+    async def union_exists(self, union_id: str) -> bool:
+        """Return True if the given dairy union_id exists in the union registry."""
+        return (await self._repo.get_union_centroid(union_id)) is not None
+
 
 def create_weather_scheduler(service: WeatherService | None = None) -> AsyncIOScheduler:
     """Build APScheduler instance running daily Open-Meteo refresh at 06:00 BST (Asia/Dhaka)."""

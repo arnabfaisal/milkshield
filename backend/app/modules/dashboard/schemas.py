@@ -45,6 +45,20 @@ class LabResultCreate(BaseModel):
     measured_afm1_ng_l: float = Field(ge=0.0, le=5000.0)
 
 
+class LabCalibrationRecord(BaseModel):
+    record_id: UUID
+    union_id: str
+    org_id: UUID | None = None
+    recorded_by: UUID
+    assay_type: AssayType
+    measured_afm1_ng_l: float = Field(ge=0.0, le=5000.0)
+    recorded_at_utc: datetime
+
+
+class LabRecordsResponse(BaseModel):
+    records: list[LabCalibrationRecord]
+
+
 class AlertDispatchRequest(BaseModel):
     union_ids: list[str] = Field(min_length=1, max_length=50)
     script_id: ScriptId
