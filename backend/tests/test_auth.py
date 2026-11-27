@@ -5,7 +5,6 @@ from __future__ import annotations
 import base64
 import json
 import random
-from collections.abc import Generator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from io import BytesIO
@@ -21,7 +20,6 @@ from sqlalchemy.exc import OperationalError
 from app.core.config import get_settings
 from app.core.exceptions import DomainRateLimitError, DomainUnauthorizedError
 from app.db.seed_users import DEV_DEMO_USERS, seed_dev_users
-from app.main import create_app
 from app.modules.auth.models import User
 from app.modules.auth.rate_limit import SlidingWindowRateLimiter
 from app.modules.auth.repository import (
@@ -32,40 +30,6 @@ from app.modules.auth.repository import (
 from app.modules.auth.schemas import AuthenticatedUser, LoginRequest, RefreshRequest
 from app.modules.auth.security import hash_password, verify_password
 from app.modules.auth.service import AuthService, get_auth_service
-from app.modules.dashboard.service import get_dashboard_service
-from app.modules.weather.schemas import HourlyClimatePoint, UnionWeatherSeries
-from app.modules.weather.service import get_weather_service
-
-
-class _OkWeatherStub:
-    """Deterministic weather stub for isolated scan validation and rate-limit tests."""
-
-    _KNOWN_UNIONS: frozenset[str] = frozenset(
-        {"shahjadpur", "bera", "savar", "sirajdikhan", "patiya", "sherpur"}
-    )
-
-    async def union_exists(self, union_id: str) -> bool:
-        return union_id in self._KNOWN_UNIONS
-
-    async def get_union_weather_series(self, union_id: str) -> UnionWeatherSeries:
-        now = datetime.now(UTC).replace(minute=0, second=0, microsecond=0)
-        series = [
-            HourlyClimatePoint(
-                timestamp_utc=now - timedelta(hours=h),
-                temp_c=24.0,
-                relative_humidity_pct=54.0,
-                source="era5",
-            )
-            for h in range(48, 0, -1)
-        ]
-        return UnionWeatherSeries(
-            union_id=union_id,
-            status="ok",
-            fetched_at_utc=now,
-            mean_temp_c=24.0,
-            mean_rh_pct=54.0,
-            hourly_series=series,
-        )
 
 
 def _scan_payload(
@@ -93,15 +57,9 @@ def _scan_payload(
 
 
 @pytest.fixture()
-def isolated_client() -> Generator[TestClient, None, None]:
-    """Return a clean TestClient with reset dashboard state and deterministic weather stub."""
-    get_dashboard_service().reset()
-    app = create_app()
-    app.dependency_overrides[get_weather_service] = lambda: _OkWeatherStub()
-    with TestClient(app) as test_client:
-        yield test_client
-    app.dependency_overrides.clear()
-    get_dashboard_service().reset()
+def isolated_client(client: TestClient) -> TestClient:
+    """Alias the shared fast, in-memory API client for auth integration tests."""
+    return client
 
 
 def test_bcrypt_password_hashing_and_edge_cases() -> None:

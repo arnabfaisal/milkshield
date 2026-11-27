@@ -110,6 +110,7 @@ def test_scan_abstention_and_privacy_invariants(client: TestClient) -> None:
                 hourly_series=[],
             )
 
+    original_weather_override = client.app.dependency_overrides[get_weather_service]  # type: ignore[union-attr]
     client.app.dependency_overrides[get_weather_service] = lambda: _OutageWeatherStub()  # type: ignore[union-attr]
     try:
         outage_payload = {
@@ -135,7 +136,7 @@ def test_scan_abstention_and_privacy_invariants(client: TestClient) -> None:
         assert outage_body["advisory"]["tier"] == "ABSTAIN"
         assert outage_body["advisory"]["script_id"] == "MS_ABSTAIN_WEATHER_01"
     finally:
-        client.app.dependency_overrides.clear()  # type: ignore[union-attr]
+        client.app.dependency_overrides[get_weather_service] = original_weather_override  # type: ignore[union-attr]
 
 
 def test_dashboard_rbac_and_village_privacy(
@@ -166,6 +167,21 @@ def test_verification_ed25519_and_rbac(
     feed_mill_headers: dict[str, str],
     farmer_headers: dict[str, str],
 ) -> None:
+    demo_issue = client.post(
+        "/api/v1/verify/issue",
+        headers=feed_mill_headers,
+        json={
+            "lot_id": "MS-BD-2026-8841",
+            "union_id": "shahjadpur",
+            "feed_mill_id": "sirajganj-coop-mill-01",
+            "verdict_tier": "RED",
+            "damage_pct": 34.0,
+            "attestation_mode": "live_camera",
+            "image_b64": _make_patterned_png_b64(8841),
+        },
+    )
+    assert demo_issue.status_code == 201
+
     # Public QR check works without auth
     verify_resp = client.get("/api/v1/verify/MS-BD-2026-8841")
     assert verify_resp.status_code == 200
