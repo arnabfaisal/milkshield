@@ -9,6 +9,9 @@ export const KernelLabelSchema = z.enum([
   "mold_spot",
   "discolored",
   "intact",
+  // Trained model labels (White Maize Kernels dataset, Kiwoli et al. 2026)
+  "healthy",
+  "unhealthy",
 ]);
 export type KernelLabel = z.infer<typeof KernelLabelSchema>;
 

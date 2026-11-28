@@ -388,7 +388,7 @@ async def test_weather_service_unknown_union_abstains_without_http_calls() -> No
 
 
 async def test_refresh_all_unions_and_scheduler_registration() -> None:
-    anchor_now = datetime(2026, 11, 27, 0, 0, tzinfo=UTC)
+    anchor_now = datetime.now(UTC)  # refresh_all_unions() reads the real clock
     transport, requests = _make_healthy_transport(anchor_now)
     repo = InMemoryWeatherRepository()
     service = WeatherService(

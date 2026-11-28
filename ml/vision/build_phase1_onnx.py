@@ -9,7 +9,6 @@ supported by both Python onnxruntime and browser onnxruntime-web WASM.
 
 from __future__ import annotations
 
-import shutil
 from pathlib import Path
 
 import numpy as np
@@ -17,8 +16,9 @@ import onnx
 from onnx import TensorProto, helper, numpy_helper
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
-WEIGHTS_PATH = Path(__file__).resolve().parent / "weights" / "yolov11n_maize_int8.onnx"
-FRONTEND_MODEL_PATH = ROOT_DIR / "frontend" / "public" / "models" / "yolov11n_maize_int8.onnx"
+# Legacy untrained 5-label fixture. Written to its own file so it can never
+# overwrite the trained weights in weights/yolov11n_maize_{fp32,int8}.onnx.
+WEIGHTS_PATH = Path(__file__).resolve().parent / "weights" / "phase1_fixture_5label.onnx"
 
 
 def build_phase1_onnx(output_path: Path = WEIGHTS_PATH) -> Path:
@@ -115,15 +115,7 @@ def build_phase1_onnx(output_path: Path = WEIGHTS_PATH) -> Path:
     return output_path
 
 
-def sync_to_frontend(src: Path = WEIGHTS_PATH, dst: Path = FRONTEND_MODEL_PATH) -> Path:
-    """Copy the verified Phase 1 ONNX model into frontend/public/models/."""
-    dst.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(src, dst)
-    return dst
-
-
 if __name__ == "__main__":
+    # The PWA now serves the trained model (see README); the fixture is not synced to the frontend.
     model_path = build_phase1_onnx()
-    copied_path = sync_to_frontend(model_path)
-    print(f"Built Phase 1 ONNX model: {model_path} ({model_path.stat().st_size} bytes)")
-    print(f"Synced to frontend:       {copied_path} ({copied_path.stat().st_size} bytes)")
+    print(f"Built Phase 1 fixture ONNX model: {model_path} ({model_path.stat().st_size} bytes)")

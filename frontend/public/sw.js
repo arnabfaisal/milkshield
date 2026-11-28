@@ -1,25 +1,29 @@
-const CACHE_NAME = "milkshield-pwa-v2";
+const CACHE_NAME = "milkshield-pwa-v6";
 const DATABASE_NAME = "milkshield_farmer_db";
 const PRECACHE_ASSETS = [
   "/farmer",
   "/dashboard",
   "/manifest.json",
   "/icon.svg",
-  "/models/yolov11n_maize_int8.onnx",
+  "/models/yolov11n_maize_fp32.onnx",
   "/models/manifest.json",
   "/geo/bd_dairy_belt.geojson",
-  "/audio/bn/red_01.ogg",
-  "/audio/bn/amber_01.ogg",
-  "/audio/bn/green_01.ogg",
-  "/audio/bn/abstain_photo_01.ogg",
-  "/audio/bn/abstain_weather_01.ogg",
+  "/audio/bn/red_02.ogg",
+  "/audio/bn/amber_02.ogg",
+  "/audio/bn/green_02.ogg",
+  "/audio/bn/abstain_photo_02.ogg",
+  "/audio/bn/abstain_weather_02.ogg",
 ];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) => cache.addAll(PRECACHE_ASSETS))
+      // cache: "reload" bypasses the browser HTTP cache, so long-lived (immutable)
+      // copies of an older asset can never be copied into a new worker's cache.
+      .then((cache) =>
+        cache.addAll(PRECACHE_ASSETS.map((url) => new Request(url, { cache: "reload" })))
+      )
       .then(() => self.skipWaiting())
   );
 });
@@ -58,6 +62,32 @@ self.addEventListener("fetch", (event) => {
         return response;
       });
     })
+  );
+});
+
+// The page sends the hashed build assets (JS chunks, ONNX Runtime WASM) it loaded
+// before this worker took control, so offline inference works after the first visit.
+self.addEventListener("message", (event) => {
+  const data = event.data;
+  if (!data || data.type !== "MILKSHIELD_PRECACHE" || !Array.isArray(data.urls)) return;
+  const urls = data.urls.filter((url) => {
+    try {
+      const parsed = new URL(url);
+      return parsed.origin === self.location.origin && parsed.pathname.startsWith("/_next/static/");
+    } catch {
+      return false;
+    }
+  });
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.all(
+        urls.map((url) =>
+          cache.match(url).then((hit) =>
+            hit ? undefined : cache.add(url).catch((error) => console.error("MilkShield precache failed", url, error))
+          )
+        )
+      )
+    )
   );
 });
 

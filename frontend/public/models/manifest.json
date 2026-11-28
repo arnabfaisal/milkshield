@@ -1,4 +1,7 @@
 {
-  "model_version": "yolov11n-maize-int8-phase1-untrained",
-  "calibrated": false
+  "model_version": "yolov11n-maize-2class-fp32-2026.11.28",
+  "calibrated": true,
+  "labels": ["healthy", "unhealthy"],
+  "confidence_threshold": 0.45,
+  "preprocess": "letterbox"
 }

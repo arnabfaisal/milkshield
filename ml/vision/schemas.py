@@ -6,7 +6,16 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-KernelLabel = Literal["cracked", "insect_hole", "mold_spot", "discolored", "intact"]
+KernelLabel = Literal[
+    "cracked",
+    "insect_hole",
+    "mold_spot",
+    "discolored",
+    "intact",
+    # Trained model labels (White Maize Kernels dataset, Kiwoli et al. 2026)
+    "healthy",
+    "unhealthy",
+]
 RejectionReason = Literal["BLUR", "UNDEREXPOSED", "OVEREXPOSED"]
 
 

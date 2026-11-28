@@ -13,8 +13,11 @@ from schemas import VisionResult
 ML_DIR = Path(__file__).resolve().parents[1]
 REPO_ROOT = ML_DIR.parents[1]
 FIXTURES_PATH = ML_DIR / "fixtures" / "mock_vision_fixtures.json"
-ONNX_WEIGHTS_PATH = ML_DIR / "weights" / "yolov11n_maize_int8.onnx"
-FRONTEND_ONNX_PATH = REPO_ROOT / "frontend" / "public" / "models" / "yolov11n_maize_int8.onnx"
+ONNX_WEIGHTS_PATH = ML_DIR / "weights" / "yolov11n_maize_fp32.onnx"
+INT8_WEIGHTS_PATH = ML_DIR / "weights" / "yolov11n_maize_int8.onnx"
+FRONTEND_ONNX_PATH = REPO_ROOT / "frontend" / "public" / "models" / "yolov11n_maize_fp32.onnx"
+FRONTEND_MANIFEST_PATH = REPO_ROOT / "frontend" / "public" / "models" / "manifest.json"
+METRICS_PATH = ML_DIR / "reports" / "metrics.json"
 AUDIO_DIR = REPO_ROOT / "frontend" / "public" / "audio" / "bn"
 
 
@@ -34,29 +37,43 @@ def test_mock_vision_fixtures_conform_to_schema() -> None:
     assert parsed["blurry"].quality.rejection_reason == "BLUR"
 
 
-def test_phase1_onnx_artifact_valid_and_runnable() -> None:
-    assert ONNX_WEIGHTS_PATH.exists(), "Missing ml/vision/weights/yolov11n_maize_int8.onnx"
-    assert FRONTEND_ONNX_PATH.exists(), "Missing frontend/public/models/yolov11n_maize_int8.onnx"
+def test_trained_onnx_artifact_matches_manifest_and_runs() -> None:
+    assert ONNX_WEIGHTS_PATH.exists(), "Missing ml/vision/weights/yolov11n_maize_fp32.onnx"
+    assert FRONTEND_ONNX_PATH.exists(), "Missing frontend/public/models/yolov11n_maize_fp32.onnx"
     assert ONNX_WEIGHTS_PATH.read_bytes() == FRONTEND_ONNX_PATH.read_bytes()
 
-    model = onnx.load(str(ONNX_WEIGHTS_PATH))
-    onnx.checker.check_model(model)
+    manifest = json.loads(FRONTEND_MANIFEST_PATH.read_text(encoding="utf-8"))
+    labels = manifest["labels"]
+    assert labels == ["healthy", "unhealthy"]
+    assert manifest["preprocess"] == "letterbox"
 
-    session = ort.InferenceSession(str(FRONTEND_ONNX_PATH), providers=["CPUExecutionProvider"])
-    dummy_input = np.random.default_rng(42).random((1, 3, 640, 640), dtype=np.float32)
-    outputs = session.run(["output0"], {"images": dummy_input})
-    assert len(outputs) == 1
-    assert outputs[0].shape == (1, 9, 8400)
-    assert np.all(np.isfinite(outputs[0]))
+    for path in (ONNX_WEIGHTS_PATH, INT8_WEIGHTS_PATH):
+        onnx.checker.check_model(onnx.load(str(path)))
+        session = ort.InferenceSession(str(path), providers=["CPUExecutionProvider"])
+        dummy_input = np.random.default_rng(42).random((1, 3, 640, 640), dtype=np.float32)
+        outputs = session.run(["output0"], {"images": dummy_input})
+        assert len(outputs) == 1
+        assert outputs[0].shape == (1, 4 + len(labels), 8400)
+        assert np.all(np.isfinite(outputs[0]))
+
+
+def test_shipped_model_meets_recorded_test_metrics() -> None:
+    """The served FP32 model must keep the held-out test quality recorded at training time."""
+    metrics = json.loads(METRICS_PATH.read_text(encoding="utf-8"))
+    fp32 = metrics["onnx_fp32_test"]
+    assert fp32["mAP50"] >= 0.95
+    assert fp32["recall"] >= 0.89
+    assert metrics["io"]["output"][1] == [1, 6, 8400]
+    assert sum(metrics["dataset"].values()) == 5143
 
 
 def test_bangla_audio_ogg_fixtures_exist_and_valid() -> None:
     expected = [
-        "red_01.ogg",
-        "amber_01.ogg",
-        "green_01.ogg",
-        "abstain_photo_01.ogg",
-        "abstain_weather_01.ogg",
+        "red_02.ogg",
+        "amber_02.ogg",
+        "green_02.ogg",
+        "abstain_photo_02.ogg",
+        "abstain_weather_02.ogg",
     ]
     for name in expected:
         audio_path = AUDIO_DIR / name
