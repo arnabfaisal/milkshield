@@ -78,7 +78,7 @@ describe("farmer PWA safety and offline helpers", () => {
 
   it("uses the deterministic chime fallback when HTML audio is unavailable", async () => {
     let ended = false;
-    const result = await playBanglaAlert("/audio/bn/red_01.ogg", "RED", () => {
+    const result = await playBanglaAlert("/audio/bn/red_02.ogg", "RED", () => {
       ended = true;
     });
     expect(result.mode).toBe("chime");

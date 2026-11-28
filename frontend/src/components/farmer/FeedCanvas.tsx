@@ -57,8 +57,12 @@ export function FeedCanvas({
           const by = box.y * h;
           const bw = box.w * w;
           const bh = box.h * h;
-          const isMold = box.label === "mold_spot";
-          const stroke = isMold ? "#EF4444" : "#F59E0B";
+          const stroke =
+            box.label === "mold_spot" || box.label === "unhealthy"
+              ? "#EF4444"
+              : box.label === "healthy" || box.label === "intact"
+                ? "#10B981"
+                : "#F59E0B";
 
           ctx.strokeStyle = stroke;
           ctx.strokeRect(bx, by, bw, bh);

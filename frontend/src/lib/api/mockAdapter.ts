@@ -22,7 +22,7 @@ export const MOCK_ADVISORY_REGISTRY: AdvisoryRegistryResponse =
         tier: "RED",
         script_id: "MS_RED_01",
         badge_label: "HIGH RISK • DO NOT FEED",
-        audio_asset_path: "/audio/bn/red_01.ogg",
+        audio_asset_path: "/audio/bn/red_02.ogg",
         bangla_text:
           "সতর্কতা! এই ভুট্টা দুধের গরুকে খাওয়াবেন না। ২ দিন রোদে শুকান এবং নিকটস্থ সংগ্রহ কেন্দ্রে স্ট্রিপ টেস্ট করান।",
         english_text:
@@ -34,7 +34,7 @@ export const MOCK_ADVISORY_REGISTRY: AdvisoryRegistryResponse =
         tier: "AMBER",
         script_id: "MS_AMBER_01",
         badge_label: "MODERATE CAUTION • ACT SOON",
-        audio_asset_path: "/audio/bn/amber_01.ogg",
+        audio_asset_path: "/audio/bn/amber_02.ogg",
         bangla_text:
           "সাবধান! আর্দ্রতার কারণে ছত্রাকের ঝুঁকি বাড়ছে। ১ দিন রোদে শুকিয়ে বায়ুরোধী বস্তায় রাখুন এবং পরীক্ষা করান।",
         english_text:
@@ -46,7 +46,7 @@ export const MOCK_ADVISORY_REGISTRY: AdvisoryRegistryResponse =
         tier: "GREEN",
         script_id: "MS_GREEN_01",
         badge_label: "LOW RISK • KEEP DRY",
-        audio_asset_path: "/audio/bn/green_01.ogg",
+        audio_asset_path: "/audio/bn/green_02.ogg",
         bangla_text:
           "বর্তমানে ঝুঁকি কম। খাবার শুকনো ও বাতাস চলাচলযুক্ত স্থানে সংরক্ষণ করুন এবং ৫ দিন পর পুনরায় স্ক্যান করুন।",
         english_text:
@@ -58,7 +58,7 @@ export const MOCK_ADVISORY_REGISTRY: AdvisoryRegistryResponse =
         tier: "ABSTAIN",
         script_id: "MS_ABSTAIN_PHOTO_01",
         badge_label: "PHOTO UNCLEAR • RETAKE / TEST",
-        audio_asset_path: "/audio/bn/abstain_photo_01.ogg",
+        audio_asset_path: "/audio/bn/abstain_photo_02.ogg",
         bangla_text:
           "ছবিটি ঝাপসা বা অন্ধকার। পর্যাপ্ত আলোয় পুনরায় ছবি তুলুন অথবা নিকটস্থ সংগ্রহ কেন্দ্রে স্ট্রিপ টেস্ট করান।",
         english_text:
@@ -70,7 +70,7 @@ export const MOCK_ADVISORY_REGISTRY: AdvisoryRegistryResponse =
         tier: "ABSTAIN",
         script_id: "MS_ABSTAIN_WEATHER_01",
         badge_label: "WEATHER UNAVAILABLE • TEST",
-        audio_asset_path: "/audio/bn/abstain_weather_01.ogg",
+        audio_asset_path: "/audio/bn/abstain_weather_02.ogg",
         bangla_text:
           "আবহাওয়ার তথ্য পাওয়া যায়নি। ঝুঁকি নিশ্চিত করতে নিকটস্থ সংগ্রহ কেন্দ্রে স্ট্রিপ টেস্ট করান।",
         english_text:

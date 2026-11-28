@@ -150,6 +150,29 @@ function getAdvisory(
   return MOCK_ADVISORY_REGISTRY.scripts.MS_GREEN_01;
 }
 
+/**
+ * On the very first visit the page fetches its JS chunks and the hashed ONNX Runtime
+ * WASM binary before the service worker controls it, so those files never reach the
+ * cache and offline inference fails. Once the model is ready, hand the already-loaded
+ * build assets to the worker so the next offline launch can still run the model.
+ */
+function precacheLoadedAppAssets(): void {
+  if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
+  const urls = performance
+    .getEntriesByType("resource")
+    .map((entry) => entry.name)
+    .filter((url) => {
+      const parsed = new URL(url);
+      return parsed.origin === window.location.origin && parsed.pathname.startsWith("/_next/static/");
+    });
+  if (urls.length === 0) return;
+  void navigator.serviceWorker.ready
+    .then((registration) =>
+      registration.active?.postMessage({ type: "MILKSHIELD_PRECACHE", urls })
+    )
+    .catch(() => undefined);
+}
+
 function makeUuid(): string {
   if (typeof crypto === "undefined" || !crypto.randomUUID) {
     throw new Error("Secure scan ID generation is unavailable in this browser");
@@ -260,6 +283,7 @@ export default function FarmerPwaPage() {
         if (result.ready && result.manifest) {
           setModelManifest(result.manifest);
           setModelError(null);
+          precacheLoadedAppAssets();
         } else {
           setModelError(result.error ?? "ONNX model could not be loaded");
         }
