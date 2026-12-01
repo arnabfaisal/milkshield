@@ -39,6 +39,8 @@ Every subsystem in MilkShield MUST uphold the five constitutional invariants def
 | **FR-13** | Auth & RBAC | Issue JWT access/refresh tokens with strict RBAC (`farmer`, `cooperative`, `processor`, `feed_mill`, `admin`) protecting all `/dashboard/*`, lab ELISA uploads, bulk monsoon alerts, and commercial `/verify/issue` endpoints. |
 | **FR-14 (Proposed)** | Institutional Auth & Navigation | Add Google ID-token sign-in for active registered `cooperative`, `processor`, `feed_mill`, and `admin` users only. Validate token audience and verified email on the backend, then issue the existing scoped MilkShield `TokenPair`; rehydrate `/api/v1/auth/me` in shared browser auth state and update the navbar immediately on login/logout. |
 
+- **Alert Delivery Gateway Boundary:** Alert dispatch from `POST /api/v1/dashboard/alerts` delegates delivery to an adapter interface outside `app/modules/dashboard` (`app/core/alert_gateway.py`), recording provider identifier, request ID, delivery status, and attempt count while keeping Bangla scripts fixed and human-reviewed (zero LLM).
+
 ### 1.2 Non-Functional Requirements
 
 | Category | Target / Constraint | Verification Method |

@@ -741,3 +741,22 @@ def test_dashboard_module_boundaries_no_raw_sql_or_cross_repo_imports() -> None:
                     "verification.models",
                 ):
                     assert forbidden_models not in node.module
+
+
+def test_alert_dispatch_records_gateway_receipt_metadata(
+    wired_dashboard_client: tuple[TestClient, InMemoryDashboardRepository, DashboardService],
+    processor_headers: dict[str, str],
+) -> None:
+    client, _, _ = wired_dashboard_client
+    resp = client.post(
+        "/api/v1/dashboard/alerts",
+        json={"union_ids": ["shahjadpur"], "script_id": "MS_RED_01"},
+        headers=processor_headers,
+    )
+    assert resp.status_code == 200
+    entry = resp.json()["dispatches"][0]
+    assert entry["delivery_provider"] == "deterministic-gateway"
+    assert entry["provider_request_id"].startswith("gw-shahjadpur-ms_red_01-")
+    assert entry["delivery_status"] == "queued"
+    assert entry["delivery_attempts"] == 1
+    assert entry["bangla_text"] == ADVISORY_SCRIPTS["MS_RED_01"]["bangla_text"]

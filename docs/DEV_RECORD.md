@@ -202,3 +202,8 @@
 - **Implemented Files:** `docs/ARCHITECTURE.md`, `frontend/src/lib/vision/onnxVision.ts` (`hasSingleKernelCaution`), `frontend/src/app/farmer/page.tsx`, `frontend/tests/unit/farmer-pwa.test.ts`.
 - **Behavior Verified:** Calibrated camera scans that pass quality and weather checks with only a single detected kernel (`detections.length === 1`) and would otherwise resolve to `GREEN` are now routed to `AMBER` (`MS_AMBER_01`) with a single-kernel verification note, avoiding unguarded low-risk confirmation on single-kernel samples.
 - **Executed Commands:** `npm --prefix frontend run typecheck` -> passed (`0` errors); `npm --prefix frontend test` -> **26 passed** across 6 files.
+
+## Alert Delivery Gateway Update — 2026-12-01
+- **Implemented Files:** docs/ARCHITECTURE.md, backend/app/core/alert_gateway.py, backend/app/modules/dashboard/schemas.py, backend/app/modules/dashboard/service.py, backend/tests/test_dashboard.py.
+- **Behavior Verified:** Alert dispatch from POST /api/v1/dashboard/alerts routes through an external gateway interface (AlertDeliveryGateway with DeterministicAlertGateway default) and records delivery_provider, provider_request_id, delivery_status, and delivery_attempts while preserving fixed Bangla scripts (zero LLM, zero external credentials).
+- **Executed Commands:** pytest -q backend/tests/test_dashboard.py -> 11 passed; ruff check -> passed.

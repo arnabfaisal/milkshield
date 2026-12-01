@@ -115,6 +115,10 @@ class AlertDispatchEntry(BaseModel):
     recipients_count: int = Field(ge=0)
     bangla_text: str = ""
     audio_asset_path: str = ""
+    delivery_provider: str = "deterministic-gateway"
+    provider_request_id: str = ""
+    delivery_status: str = "queued"
+    delivery_attempts: int = Field(default=1, ge=0)
     dispatched_at_utc: datetime
 
 

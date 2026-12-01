@@ -7,6 +7,7 @@ from functools import lru_cache
 from typing import NamedTuple
 from uuid import UUID
 
+from app.core.alert_gateway import AlertDeliveryGateway, DeterministicAlertGateway
 from app.core.exceptions import DomainNotFoundError, MilkShieldDomainError
 from app.modules.advisory.schemas import AdvisoryTier
 from app.modules.advisory.service import AdvisoryService, get_advisory_service
@@ -133,10 +134,12 @@ class DashboardService:
         repository: DashboardRepositoryProtocol | None = None,
         kinetics_service: KineticsService | None = None,
         advisory_service: AdvisoryService | None = None,
+        alert_gateway: AlertDeliveryGateway | None = None,
     ) -> None:
         self._repo: DashboardRepositoryProtocol = repository or get_dashboard_repository()
         self._kinetics: KineticsService = kinetics_service or get_kinetics_service()
         self._advisory: AdvisoryService = advisory_service or get_advisory_service()
+        self._alert_gateway: AlertDeliveryGateway = alert_gateway or DeterministicAlertGateway()
 
     def reset(self) -> None:
         """Reset in-memory fallback state (for test isolation)."""
@@ -413,15 +416,28 @@ class DashboardService:
             for uid in deduped_ids
         ]
         persisted_entries = await self._repo.create_alert_dispatches(persistence_items)
-        hydrated_entries = [
-            entry.model_copy(
-                update={
-                    "bangla_text": script.bangla_text,
-                    "audio_asset_path": script.audio_asset_path,
-                }
+        hydrated_entries = []
+        for entry in persisted_entries:
+            receipt = await self._alert_gateway.deliver_union_alert(
+                dispatch_id=entry.dispatch_id,
+                union_id=entry.union_id,
+                script_id=entry.script_id,
+                recipients_count=entry.recipients_count,
+                bangla_text=script.bangla_text,
+                audio_asset_path=script.audio_asset_path,
             )
-            for entry in persisted_entries
-        ]
+            hydrated_entries.append(
+                entry.model_copy(
+                    update={
+                        "bangla_text": script.bangla_text,
+                        "audio_asset_path": script.audio_asset_path,
+                        "delivery_provider": receipt.delivery_provider,
+                        "provider_request_id": receipt.provider_request_id,
+                        "delivery_status": receipt.delivery_status,
+                        "delivery_attempts": receipt.delivery_attempts,
+                    }
+                )
+            )
         total = sum(entry.recipients_count for entry in hydrated_entries)
         return AlertDispatchResponse(total_recipients=total, dispatches=hydrated_entries)
 
