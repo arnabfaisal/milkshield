@@ -32,6 +32,7 @@ import {
   type VisionPresetId,
 } from "@/lib/vision/mockVisionAdapter";
 import {
+  hasSingleKernelCaution,
   runOnnxFeedInference,
   warmupOnnxSession,
   type ModelManifest,
@@ -409,10 +410,19 @@ export default function FarmerPwaPage() {
       }),
     [vision, storageDays, tempC, rhPct, intervention, weatherAvailable]
   );
+  const singleKernelCaution =
+    scanSource === "camera" &&
+    vision?.status === "OK" &&
+    vision.quality.passed &&
+    weatherAvailable &&
+    kinetics.tier === "GREEN" &&
+    hasSingleKernelCaution(vision.detections);
   const activeTier: AdvisoryTier =
     vision?.status !== "OK" || !vision.quality.passed || !weatherAvailable
       ? "ABSTAIN"
-      : kinetics.tier;
+      : singleKernelCaution
+        ? "AMBER"
+        : kinetics.tier;
   const advisory = useMemo(
     () => getAdvisory(vision, activeTier, weatherAvailable),
     [vision, activeTier, weatherAvailable]
@@ -853,6 +863,11 @@ export default function FarmerPwaPage() {
                 {advisory.bangla_text}
               </p>
               <p className="text-sm leading-relaxed">{advisory.english_text}</p>
+              {singleKernelCaution && (
+                <p className="text-xs font-semibold leading-relaxed">
+                  Single-kernel sample detected — verify at collection centre before feeding.
+                </p>
+              )}
               <button
                 type="button"
                 onClick={() => void handlePlayBangla()}

@@ -11,7 +11,8 @@ Every subsystem in MilkShield MUST uphold the five constitutional invariants def
 
 1. **Risk, Not Measurement:** Never display or return text claiming feed or milk is `"toxin-free"` or `"100% safe"`. MilkShield outputs probabilistic/kinetic risk tiers and directs strip or accredited ELISA/HPLC testing.
 2. **Zero Generative LLM Text to Farmers:** Farmer advisories MUST resolve deterministically to fixed, human-reviewed Bangla script IDs and pre-recorded `.mp3`/`.ogg` audio clips. No LLM calls exist in production runtime paths.
-3. **Fail-Safe Abstention:** Images failing the pre-inference quality gate (blur via Laplacian variance, under/overexposure), low model confidence, or missing/incomplete Open-Meteo weather history (`status: "incomplete_weather"`) MUST return `ABSTAIN` (retake prompt or strip-test directive). **NEVER default to `GREEN`.**
+3. **Fail-Safe Abstention:**
+   - Single-kernel scan caution: when a calibrated scan passes quality and weather checks with only one detected kernel (`detections.length === 1`) and would otherwise resolve to `GREEN`, route it to `AMBER` (`MS_AMBER_01`) for strip/collection-centre verification. Images failing the pre-inference quality gate (blur via Laplacian variance, under/overexposure), low model confidence, or missing/incomplete Open-Meteo weather history (`status: "incomplete_weather"`) MUST return `ABSTAIN` (retake prompt or strip-test directive). **NEVER default to `GREEN`.**
 4. **Village-Level Privacy by Default:** Processor dashboards aggregate metrics at the union/village centroid (`GEOMETRY(Point, 4326)`). Individual smallholder coordinates are snapped to union centroids prior to aggregation; raw feed photos remain on-device in IndexedDB unless `share_photo_opt_in == True`.
 5. **Zero-Hardware, Zero-Cloud-LLM Production Stack:** Edge vision runs locally via ONNX Runtime Web (`YOLOv11n` INT8); backend kinetics run deterministically in Python (`NumPy`/`SciPy`); climate data comes from Open-Meteo ERA5 + Forecast API; commercial trust uses `ImageHash` (`pHash`) and `PyNaCl` (`Ed25519`).
 
@@ -37,6 +38,8 @@ Every subsystem in MilkShield MUST uphold the five constitutional invariants def
 | **FR-12** | Backend Weather & Cron | Fetch hourly temperature (`°C`) and relative humidity (`%`) per dairy union from Open-Meteo ERA5 + Forecast API (`past_days` gap-stitching), cache in PostgreSQL for 6 hours, and run daily `06:00 BST` monsoon refresh + alert evaluation. |
 | **FR-13** | Auth & RBAC | Issue JWT access/refresh tokens with strict RBAC (`farmer`, `cooperative`, `processor`, `feed_mill`, `admin`) protecting all `/dashboard/*`, lab ELISA uploads, bulk monsoon alerts, and commercial `/verify/issue` endpoints. |
 | **FR-14 (Proposed)** | Institutional Auth & Navigation | Add Google ID-token sign-in for active registered `cooperative`, `processor`, `feed_mill`, and `admin` users only. Validate token audience and verified email on the backend, then issue the existing scoped MilkShield `TokenPair`; rehydrate `/api/v1/auth/me` in shared browser auth state and update the navbar immediately on login/logout. |
+
+- **Alert Delivery Gateway Boundary:** Alert dispatch from `POST /api/v1/dashboard/alerts` delegates delivery to an adapter interface outside `app/modules/dashboard` (`app/core/alert_gateway.py`), recording provider identifier, request ID, delivery status, and attempt count while keeping Bangla scripts fixed and human-reviewed (zero LLM).
 
 ### 1.2 Non-Functional Requirements
 
