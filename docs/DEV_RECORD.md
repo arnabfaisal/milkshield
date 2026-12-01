@@ -207,3 +207,13 @@
 - **Implemented Files:** docs/ARCHITECTURE.md, backend/app/core/alert_gateway.py, backend/app/modules/dashboard/schemas.py, backend/app/modules/dashboard/service.py, backend/tests/test_dashboard.py.
 - **Behavior Verified:** Alert dispatch from POST /api/v1/dashboard/alerts routes through an external gateway interface (AlertDeliveryGateway with DeterministicAlertGateway default) and records delivery_provider, provider_request_id, delivery_status, and delivery_attempts while preserving fixed Bangla scripts (zero LLM, zero external credentials).
 - **Executed Commands:** pytest -q backend/tests/test_dashboard.py -> 11 passed; ruff check -> passed.
+
+## 2026-12-01 — Feature Update & Verification (safwan-feature)
+
+- **Farmer PWA (30909c0):** Routed single-kernel GREEN predictions to AMBER (MS_AMBER_01) caution while preserving ABSTAIN on unclear/zero-box images.
+- **Processor Dashboard (2edb19d):** Wired DeterministicAlertGateway adapter for monsoon warning dispatch and verified live dispatch (mockMode=false) against local API/database.
+- **Verification gates passed:**
+  - pytest backend/tests -q: 85 passed
+  - ruff check backend: All checks passed
+  - npm --prefix frontend test -- --run: 26 passed (6 test files)
+  - npm --prefix frontend run typecheck: Passed
