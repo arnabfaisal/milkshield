@@ -462,6 +462,12 @@ function makeVisionResult(params: {
   });
 }
 
+export function hasSingleKernelCaution(
+  detections: ReadonlyArray<VisionResult["detections"][number]>
+): boolean {
+  return detections.length === 1;
+}
+
 function emptyHeatmap(): number[][] {
   return Array.from({ length: 16 }, () => Array<number>(16).fill(0));
 }

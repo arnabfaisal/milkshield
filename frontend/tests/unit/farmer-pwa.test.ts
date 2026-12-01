@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { playBanglaAlert } from "@/lib/audio/banglaPlayer";
 import { computeLocalKinetics } from "@/lib/kinetics/localKinetics";
-import { assessImageQuality } from "@/lib/vision/onnxVision";
+import { assessImageQuality, hasSingleKernelCaution } from "@/lib/vision/onnxVision";
 import type { InterventionType } from "@/types/api";
 
 function makeImageData(fill: (x: number, y: number) => number): ImageData {
@@ -83,5 +83,20 @@ describe("farmer PWA safety and offline helpers", () => {
     });
     expect(result.mode).toBe("chime");
     expect(ended).toBe(true);
+  });
+
+  it("flags single-kernel detections for caution routing", () => {
+    expect(hasSingleKernelCaution([])).toBe(false);
+    expect(
+      hasSingleKernelCaution([
+        { x: 0.1, y: 0.1, w: 0.2, h: 0.2, label: "healthy", confidence: 0.85 },
+      ])
+    ).toBe(true);
+    expect(
+      hasSingleKernelCaution([
+        { x: 0.1, y: 0.1, w: 0.2, h: 0.2, label: "healthy", confidence: 0.85 },
+        { x: 0.4, y: 0.4, w: 0.2, h: 0.2, label: "healthy", confidence: 0.9 },
+      ])
+    ).toBe(false);
   });
 });
