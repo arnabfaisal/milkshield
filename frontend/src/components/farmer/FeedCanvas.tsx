@@ -51,7 +51,7 @@ export function FeedCanvas({
       if (showBoxes && vision.status === "OK") {
         ctx.save();
         ctx.lineWidth = 2.5;
-        ctx.font = "600 11px ui-monospace, SFMono-Regular, monospace";
+        ctx.font = "700 15px 'Hind Siliguri', 'Noto Sans Bengali', sans-serif";
         for (const box of vision.detections) {
           const bx = box.x * w;
           const by = box.y * h;
@@ -59,15 +59,20 @@ export function FeedCanvas({
           const bh = box.h * h;
           const stroke =
             box.label === "mold_spot" || box.label === "unhealthy"
-              ? "#EF4444"
+              ? "#B4452A"
               : box.label === "healthy" || box.label === "intact"
-                ? "#10B981"
-                : "#F59E0B";
+                ? "#3A6342"
+                : "#C98A1B";
 
           ctx.strokeStyle = stroke;
           ctx.strokeRect(bx, by, bw, bh);
 
-          const labelText = `${box.label.replace("_", " ")} ${Math.round(box.confidence * 100)}%`;
+          const labelText =
+            box.label === "healthy" || box.label === "intact"
+              ? "ভালো"
+              : box.label === "unhealthy"
+                ? "খারাপ"
+                : box.label.replace("_", " ");
           const textW = ctx.measureText(labelText).width + 10;
           ctx.fillStyle = stroke;
           ctx.fillRect(bx, Math.max(0, by - 18), textW, 18);
@@ -92,8 +97,8 @@ export function FeedCanvas({
     // Procedural maize tray backdrop when using quick-test presets
     ctx.clearRect(0, 0, w, h);
     const bg = ctx.createLinearGradient(0, 0, w, h);
-    bg.addColorStop(0, "#1E293B");
-    bg.addColorStop(1, "#0F172A");
+    bg.addColorStop(0, "#302D27");
+    bg.addColorStop(1, "#1C1B17");
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
 
@@ -119,7 +124,7 @@ export function FeedCanvas({
   }, [imageSrc, vision, showBoxes, showGradCam]);
 
   return (
-    <div className="relative rounded-2xl overflow-hidden border border-slate-200 bg-slate-900 aspect-[4/3] w-full">
+    <div className="relative rounded-lg overflow-hidden border border-slate-200 bg-slate-900 aspect-[4/3] w-full">
       <canvas
         ref={canvasRef}
         width={480}
@@ -130,30 +135,30 @@ export function FeedCanvas({
 
       {/* Top telemetry pill */}
       <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2 pointer-events-none">
-        <span className="px-2.5 py-1 rounded-lg bg-slate-950/80 backdrop-blur text-white font-mono text-[11px] font-semibold tabular-nums">
+        <span className="px-2.5 py-1 rounded-lg bg-slate-950/80 backdrop-blur text-white font-bengali text-sm font-semibold tabular-nums">
           {isLoading
-            ? "Loading YOLOv11n INT8..."
+            ? "দেখা হচ্ছে…"
             : vision
-              ? `${vision.modelVersion} • ${Math.round(vision.inferenceMs)}ms • Dmg ${vision.damagedKernelPct}%`
-              : "Ready for Snap"}
+              ? `খারাপ দানা ${String(Math.round(vision.damagedKernelPct)).replace(/[0-9]/g, (d) => "০১২৩৪৫৬৭৮৯"[Number(d)])}%`
+              : "ছবির অপেক্ষায়"}
         </span>
         {vision?.status === "ABSTAIN" && !isLoading && (
           <span className="px-2 py-1 rounded-lg bg-slate-950/80 backdrop-blur text-violet-200 font-mono text-[11px] font-semibold">
-            ABSTAIN
+            নিশ্চিত নয়
           </span>
         )}
       </div>
 
       {isLoading && (
         <div className="absolute inset-0 bg-slate-950/60 backdrop-blur-[2px] flex items-center justify-center">
-          <div className="px-4 py-2 rounded-xl bg-white/95 text-slate-900 text-xs font-bold animate-pulse">
-            Running Edge ONNX Inference...
+          <div className="px-4 py-2 rounded-xl bg-white/95 text-slate-900 font-bengali text-sm font-bold animate-pulse">
+            ফোনে দেখা হচ্ছে…
           </div>
         </div>
       )}
       {vision?.status === "ABSTAIN" && !isLoading && (
-        <div className="absolute inset-x-3 bottom-3 rounded-lg bg-violet-950/90 px-3 py-2 text-center text-xs font-bold text-white">
-          Image or model confidence insufficient — use a strip test
+        <div className="absolute inset-x-3 bottom-3 rounded-lg bg-violet-950/90 px-3 py-2 text-center font-bengali text-sm font-bold text-white">
+          ছবি থেকে নিশ্চিত নয় — আবার তুলুন বা স্ট্রিপ টেস্ট করান
         </div>
       )}
     </div>

@@ -208,7 +208,7 @@ export default function ProcessorDashboard() {
         />
       )}
       {overview.villages.length === 0 && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-5">
+        <div className="rounded-lg border border-slate-200 bg-white p-5">
           <DashboardState
             detail="No dairy hub scans have been recorded for this operator scope."
             state="empty"
@@ -223,7 +223,7 @@ export default function ProcessorDashboard() {
       <KpiSummary kpis={overview.kpis} />
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-        <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+        <section className="rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
           <div className="mb-3 flex items-start justify-between gap-3">
             <div>
               <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-800">
@@ -306,17 +306,29 @@ export default function ProcessorDashboard() {
 
 function PageHeading() {
   return (
-    <header className="flex flex-wrap items-end justify-between gap-3">
+    <header className="ms-hero-bg flex flex-wrap items-center justify-between gap-4 rounded-xl border border-emerald-100 p-5 sm:p-6">
       <div>
         <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-800">
           Surface B · processor &amp; feed mill
         </p>
-        <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900">
+        <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
           Bangladesh dairy belt
         </h1>
         <p className="mt-1 text-sm text-slate-600">
           Village-level risk ranking · prioritize strip and accredited lab testing
         </p>
+      </div>
+      <div className="flex items-center gap-2 text-[11px] font-bold">
+        {[
+          ["bg-red-500", "RED"],
+          ["bg-amber-500", "AMBER"],
+          ["bg-emerald-500", "GREEN"],
+        ].map(([color, label]) => (
+          <span key={label} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-slate-700">
+            <span className={`h-2.5 w-2.5 rounded-full ${color}`} aria-hidden="true" />
+            {label}
+          </span>
+        ))}
       </div>
     </header>
   );

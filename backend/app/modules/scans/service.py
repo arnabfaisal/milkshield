@@ -10,7 +10,7 @@ from uuid import UUID
 from fastapi import Depends
 
 from app.core.exceptions import DomainConflictError
-from app.db.seed_unions import BANGLADESH_DAIRY_UNIONS
+from app.db.seed_unions import ALL_FARMER_AREAS
 from app.modules.advisory.service import AdvisoryService, get_advisory_service
 from app.modules.auth.rate_limit import SlidingWindowRateLimiter
 from app.modules.auth.service import validate_anonymous_device_context
@@ -40,7 +40,7 @@ MAX_MEAN_LUMINANCE = 235.0
 MIN_VISION_CONFIDENCE = 0.45
 
 _SEED_COORDS: dict[str, tuple[float, float]] = {
-    u.union_id: (u.latitude, u.longitude) for u in BANGLADESH_DAIRY_UNIONS
+    u.union_id: (u.latitude, u.longitude) for u in ALL_FARMER_AREAS
 }
 
 _SHARED_FALLBACK_SCAN_REPO = InMemoryScanRepository()

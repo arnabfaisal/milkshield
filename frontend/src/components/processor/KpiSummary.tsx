@@ -40,7 +40,7 @@ export default function KpiSummary({ kpis }: KpiSummaryProps) {
         const value = kpis[item.key];
         return (
           <section
-            className="rounded-2xl border border-slate-200 bg-white p-4"
+            className="rounded-lg border border-slate-200 bg-white p-4"
             key={item.key}
           >
             <div className="flex items-center justify-between gap-3">

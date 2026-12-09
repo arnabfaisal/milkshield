@@ -12,6 +12,7 @@ from sqlalchemy import select
 from app.core.config import get_settings
 from app.core.database import get_session_factory
 from app.db.base import import_all_models
+from app.db.seed_unions import BANGLADESH_DISTRICT_AREAS
 from app.modules.auth.models import User
 from app.modules.auth.schemas import RoleEnum
 from app.modules.auth.security import hash_password
@@ -41,6 +42,8 @@ DEV_DEMO_USERS: tuple[DevUserSeed, ...] = (
         role="processor",
         union_id=None,
         org_id=ORG_NATIONAL_DAIRY_ID,
+        # The national processor sees the dairy belt plus every district, so scans
+        # from any district show up on its dashboard once they exist.
         scoped_union_ids=(
             "shahjadpur",
             "bera",
@@ -48,6 +51,7 @@ DEV_DEMO_USERS: tuple[DevUserSeed, ...] = (
             "sirajdikhan",
             "patiya",
             "sherpur",
+            *(area.union_id for area in BANGLADESH_DISTRICT_AREAS),
         ),
     ),
     DevUserSeed(

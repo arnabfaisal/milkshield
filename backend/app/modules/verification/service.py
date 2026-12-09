@@ -25,7 +25,7 @@ from app.core.exceptions import (
     DomainNotFoundError,
     MilkShieldDomainError,
 )
-from app.db.seed_unions import BANGLADESH_DAIRY_UNIONS
+from app.db.seed_unions import ALL_FARMER_AREAS
 from app.modules.auth.schemas import AuthenticatedUser
 from app.modules.auth.service import require_tenant_union_access
 from app.modules.verification.repository import (
@@ -53,7 +53,7 @@ MAX_UNION_RADIUS_KM = 50.0
 MIN_IMAGE_DIMENSION_PX = 16
 
 _SEED_COORDS: dict[str, tuple[float, float]] = {
-    u.union_id: (u.latitude, u.longitude) for u in BANGLADESH_DAIRY_UNIONS
+    u.union_id: (u.latitude, u.longitude) for u in ALL_FARMER_AREAS
 }
 
 _PROCESS_DEV_SIGNING_KEY = SigningKey.generate()

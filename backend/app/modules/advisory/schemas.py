@@ -11,6 +11,7 @@ ScriptId = Literal[
     "MS_GREEN_01",
     "MS_AMBER_01",
     "MS_RED_01",
+    "MS_RED_FEED_01",
     "MS_ABSTAIN_PHOTO_01",
     "MS_ABSTAIN_WEATHER_01",
 ]

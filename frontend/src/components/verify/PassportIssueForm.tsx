@@ -164,7 +164,7 @@ export default function PassportIssueForm({
   const canIssue = role === "feed_mill" || role === "processor" || role === "admin";
 
   return (
-    <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+    <section className="space-y-4 rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
       <header>
         <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-800">
           Authorized commercial issuance · {role}

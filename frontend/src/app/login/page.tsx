@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
+import { LogoMark } from "@/components/brand/Brand";
 import Script from "next/script";
 import { useRouter } from "next/navigation";
 import {
@@ -13,7 +15,6 @@ import {
 import {
   LoaderCircle,
   LogIn,
-  ShieldCheck,
   WifiOff,
 } from "lucide-react";
 import { ApiRequestError } from "@/lib/api/http";
@@ -72,8 +73,35 @@ function getDestination(role: RoleEnum): string | null {
   return role === "feed_mill" ? "/verify" : null;
 }
 
+type Audience = "dairy" | "mill" | null;
+
+const AUDIENCE_COPY = {
+  dairy: {
+    title: "ডেইরি কোম্পানির লগইন",
+    photo: "/images/calf-nursing.jpg",
+    alt: "দুধ খাচ্ছে একটি বাছুর",
+    credit: "Photo: Fareed Akhyear Chowdhury / Unsplash",
+    heading: "কোন গ্রামের দুধ আগে পরীক্ষা করবেন — জেনে নিন।",
+    lines: ["গ্রামভিত্তিক ঝুঁকির ম্যাপ", "কোন কেন্দ্রে আগে টেস্ট করবেন তার তালিকা", "ল্যাবের ফল দিয়ে হিসাব ঠিক করা", "পুরো এলাকায় বাংলা সতর্কবার্তা"],
+  },
+  mill: {
+    title: "ফিড মিলের লগইন",
+    photo: "/images/feed-pellets.jpg",
+    alt: "গরুর দানাদার খাবার",
+    credit: "Photo: Thamizhpparithi Maari / Wikimedia Commons, CC BY-SA 3.0",
+    heading: "আপনার খাবারের লট নিরাপদ — প্রমাণ দিন।",
+    lines: ["লাইভ ক্যামেরায় লটের ছবি", "একই ছবি দুবার দিলে ধরা পড়ে", "সই-করা QR সনদ", "ক্রেতা নিজেই যাচাই করতে পারেন"],
+  },
+} as const;
+
 export default function LoginPage() {
   const router = useRouter();
+  const [audience, setAudience] = useState<Audience>(null);
+  useEffect(() => {
+    const as = new URLSearchParams(window.location.search).get("as");
+    setAudience(as === "dairy" || as === "mill" ? as : null);
+  }, []);
+  const copy = AUDIENCE_COPY[audience ?? "dairy"];
   const isOnline = useNetworkStatus();
   const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID?.trim() ?? "";
   const googleButtonRef = useRef<HTMLDivElement>(null);
@@ -208,7 +236,25 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="mx-auto max-w-md space-y-4">
+    <div className="mx-auto grid max-w-5xl items-stretch gap-6 lg:grid-cols-2">
+      <aside className="relative hidden min-h-[560px] overflow-hidden rounded-lg text-paper lg:block">
+        <Image src={copy.photo} alt={copy.alt} fill sizes="40vw" className="object-cover" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#14130f]/90 via-[#14130f]/40 to-[#14130f]/10" />
+        <div className="absolute inset-x-0 bottom-0 p-8 font-bengali">
+          <LogoMark className="h-9 w-9" />
+          <h2 className="mt-4 font-bengali text-3xl font-bold leading-tight text-paper">{copy.heading}</h2>
+          <ul className="mt-5 space-y-2 text-base text-paper/90">
+            {copy.lines.map((line) => (
+              <li key={line} className="flex items-start gap-2">
+                <span className="mt-2.5 h-1 w-3 shrink-0 bg-amber-400" />
+                {line}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-6 font-sans text-[10px] text-paper/60">{copy.credit}</p>
+        </div>
+      </aside>
+      <div className="mx-auto w-full max-w-md space-y-4 lg:max-w-none">
       {!isOnline && (
         <div
           role="status"
@@ -227,27 +273,25 @@ export default function LoginPage() {
         />
       )}
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-6">
+      <section className="rounded-lg border border-slate-200 bg-white p-6 sm:p-8">
         <div className="mb-6 flex items-start gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-900 text-white">
-            <ShieldCheck aria-hidden="true" className="h-6 w-6" />
-          </span>
+          <LogoMark className="h-11 w-11 shrink-0" />
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-800">
-              MilkShield Operator Access
-            </p>
-            <h1 className="mt-1 text-xl font-extrabold tracking-tight text-slate-900">
-              Sign in to your workspace
+            <Link href="/" className="font-bengali text-sm font-semibold text-emerald-800 underline underline-offset-4">
+              ← আপনি কে? পাতায় ফিরে যান
+            </Link>
+            <h1 className="mt-2 font-bengali text-2xl font-bold text-slate-900">
+              {audience === "mill" ? AUDIENCE_COPY.mill.title : audience === "dairy" ? AUDIENCE_COPY.dairy.title : "কর্মকর্তা লগইন"}
             </h1>
-            <p className="mt-2 text-sm leading-relaxed text-slate-600">
-              Processor, cooperative, feed mill, and administrator accounts.
+            <p className="mt-1 text-sm leading-relaxed text-slate-600">
+              Sign in to your workspace · processor, cooperative, feed mill and admin accounts
             </p>
           </div>
         </div>
 
         <form className="space-y-4" onSubmit={handleSubmit}>
           <label className="block space-y-1.5 text-sm font-semibold text-slate-800">
-            Phone or email
+            <span className="font-bengali text-base">ফোন নম্বর বা ইমেইল</span>
             <input
               autoComplete="username"
               className="min-h-[52px] w-full rounded-xl border border-slate-300 px-3 text-base outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100"
@@ -257,7 +301,7 @@ export default function LoginPage() {
             />
           </label>
           <label className="block space-y-1.5 text-sm font-semibold text-slate-800">
-            Password
+            <span className="font-bengali text-base">পাসওয়ার্ড</span>
             <input
               autoComplete="current-password"
               className="min-h-[52px] w-full rounded-xl border border-slate-300 px-3 text-base outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100"
@@ -305,7 +349,7 @@ export default function LoginPage() {
             ) : (
               <LogIn aria-hidden="true" className="h-4 w-4" />
             )}
-            {state === "loading" ? "Signing in…" : "Sign in"}
+            <span className="font-bengali text-base">{state === "loading" ? "ঢোকা হচ্ছে…" : "লগইন করুন"}</span>
           </button>
         </form>
 
@@ -360,10 +404,11 @@ export default function LoginPage() {
             href="/farmer"
             className="inline-flex min-h-[52px] w-full items-center justify-center rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50"
           >
-            Open Farmer PWA (Zero-Login Field Mode)
+            <span className="font-bengali text-base">আমি খামারি — লগইন ছাড়াই ঢুকুন</span>
           </Link>
         </div>
       </section>
+      </div>
     </div>
   );
 }

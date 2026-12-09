@@ -30,6 +30,18 @@ export const MOCK_ADVISORY_REGISTRY: AdvisoryRegistryResponse =
         disclaimer_text: DISCLAIMER_TEXT,
         allow_sync: true,
       },
+      MS_RED_FEED_01: {
+        tier: "RED",
+        script_id: "MS_RED_FEED_01",
+        badge_label: "HIGH RISK • DO NOT FEED",
+        audio_asset_path: "/audio/bn/red_feed_01.ogg",
+        bangla_text:
+          "সতর্কতা! এই খাদ্য দুধের গরুকে খাওয়াবেন না। শুকনো জায়গায় আলাদা করে রাখুন এবং নিকটস্থ সংগ্রহ কেন্দ্রে স্ট্রিপ টেস্ট করান।",
+        english_text:
+          "Danger: Do not feed this to milking cows. Keep it aside in a dry place and get a strip test at the nearest collection centre.",
+        disclaimer_text: DISCLAIMER_TEXT,
+        allow_sync: false,
+      },
       MS_AMBER_01: {
         tier: "AMBER",
         script_id: "MS_AMBER_01",

@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 from typing import Protocol, cast
 from uuid import UUID, uuid4
 
-from sqlalchemy import case, func, select, update
+from sqlalchemy import case, func, or_, select, update
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -443,6 +443,14 @@ class PostgresDashboardRepository:
                         du.c.calibration_factor,
                         wc.c.mean_temp_c,
                         wc.c.mean_rh_pct,
+                    )
+                    # District areas (dist_*) have no demo baseline, so they appear only
+                    # once real farmer scans exist; nothing is shown for an empty district.
+                    .having(
+                        or_(
+                            ~du.c.union_id.like(r"dist\_%", escape="\\"),
+                            func.count(fs.c.id) > 0,
+                        )
                     )
                     .order_by(du.c.union_id.asc())
                 )

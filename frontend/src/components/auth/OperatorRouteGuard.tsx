@@ -46,7 +46,7 @@ export default function OperatorRouteGuard({
     return (
       <div
         role="alert"
-        className="mx-auto max-w-xl rounded-2xl border border-red-200 bg-red-50 p-6"
+        className="mx-auto max-w-xl rounded-lg border border-red-200 bg-red-50 p-6"
       >
         <ShieldAlert aria-hidden="true" className="h-6 w-6 text-red-700" />
         <h1 className="mt-3 text-lg font-extrabold text-red-900">

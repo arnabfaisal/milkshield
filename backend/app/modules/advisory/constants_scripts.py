@@ -31,6 +31,18 @@ ADVISORY_SCRIPTS: dict[ScriptId, ScriptEntry] = {
         "english_text": "Danger: Do not feed to milking cows. Sun-dry for 2 days and get a strip test at the nearest collection centre.",
         "allow_sync": True,
     },
+    # Feed-agnostic RED for non-photo feeds (oilcake / mixed concentrate), where the
+    # maize-specific "এই ভুট্টা" wording would be wrong. Weather/storage-only estimate,
+    # so it is not synced. Wording pending Bangla food-safety reviewer approval.
+    "MS_RED_FEED_01": {
+        "script_id": "MS_RED_FEED_01",
+        "tier": "RED",
+        "badge_label": "HIGH RISK • DO NOT FEED",
+        "audio_asset_path": "/audio/bn/red_feed_01.ogg",
+        "bangla_text": "সতর্কতা! এই খাদ্য দুধের গরুকে খাওয়াবেন না। শুকনো জায়গায় আলাদা করে রাখুন এবং নিকটস্থ সংগ্রহ কেন্দ্রে স্ট্রিপ টেস্ট করান।",
+        "english_text": "Danger: Do not feed this to milking cows. Keep it aside in a dry place and get a strip test at the nearest collection centre.",
+        "allow_sync": False,
+    },
     "MS_AMBER_01": {
         "script_id": "MS_AMBER_01",
         "tier": "AMBER",

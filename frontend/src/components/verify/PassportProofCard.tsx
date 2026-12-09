@@ -27,7 +27,7 @@ export default function PassportProofCard({
     return (
       <div
         role="status"
-        className="rounded-2xl border border-slate-200 bg-white p-5"
+        className="rounded-lg border border-slate-200 bg-white p-5"
       >
         <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500">
           Public passport lookup
@@ -49,7 +49,7 @@ export default function PassportProofCard({
   }
 
   return (
-    <article className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
+    <article className="space-y-4 rounded-lg border border-slate-200 bg-white p-4 sm:p-6">
       {tamperDetected && (
         <div
           className="flex items-start gap-3 rounded-xl border-2 border-red-500 bg-red-50 p-4 text-red-950"

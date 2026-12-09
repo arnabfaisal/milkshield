@@ -13,14 +13,14 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.database import get_session_factory
-from app.db.seed_unions import BANGLADESH_DAIRY_UNIONS
+from app.db.seed_unions import ALL_FARMER_AREAS, BANGLADESH_DAIRY_UNIONS
 from app.modules.weather.models import DairyUnion, WeatherCache
 from app.modules.weather.schemas import HourlyClimatePoint, WeatherStatus
 
 logger = logging.getLogger(__name__)
 
 _SEED_CENTROID_MAP: dict[str, tuple[float, float]] = {
-    u.union_id: (u.latitude, u.longitude) for u in BANGLADESH_DAIRY_UNIONS
+    u.union_id: (u.latitude, u.longitude) for u in ALL_FARMER_AREAS
 }
 
 

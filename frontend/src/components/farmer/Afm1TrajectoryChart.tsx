@@ -26,9 +26,9 @@ const INTERVENTIONS: {
   label: string;
   badge: string;
 }[] = [
-  { id: "none", label: "No Action", badge: "Baseline" },
-  { id: "sundry", label: "Sun-Dry 2 Days", badge: "-35%" },
-  { id: "pics", label: "Airtight PICS Bag", badge: "-55%" },
+  { id: "none", label: "কিছু না করলে", badge: "এখন যেমন" },
+  { id: "sundry", label: "২ দিন রোদে শুকালে", badge: "−৩৫%" },
+  { id: "pics", label: "বায়ুরোধী বস্তায় রাখলে", badge: "−৫৫%" },
 ];
 
 export function Afm1TrajectoryChart({
@@ -39,19 +39,19 @@ export function Afm1TrajectoryChart({
   disabled = false,
 }: Afm1TrajectoryChartProps) {
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-4">
+    <div className="bg-white rounded-lg border border-slate-200 p-4 sm:p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="text-sm font-extrabold text-slate-900">
-            7-Day Projected Milk AFM1 Trajectory (ng/L)
+          <h3 className="font-bengali text-xl font-bold text-ink">
+            দুধে বিষের আন্দাজ — আগামী ৭ দিন
           </h3>
-          <p className="text-xs text-slate-500">
-            Simulate salvage intervention before feeding to milking cows
+          <p className="font-bengali text-base text-slate-600">
+            নিচের যেকোনো একটি চাপুন — দেখুন বিপদ কতটা কমে
           </p>
         </div>
         {reductionPct > 0 && (
           <span className="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 font-mono text-xs font-bold tabular-nums">
-            -{reductionPct}% Carry-Over
+            {reductionPct}% কম
           </span>
         )}
       </div>
@@ -77,7 +77,7 @@ export function Afm1TrajectoryChart({
                   : "bg-slate-50 border-slate-200 text-slate-800 hover:bg-slate-100"
               } disabled:opacity-50`}
             >
-              <span className="text-xs font-bold leading-tight">{item.label}</span>
+              <span className="font-bengali text-base font-bold leading-tight">{item.label}</span>
               <span
                 className={`font-mono text-[11px] font-bold px-1.5 py-0.5 rounded ${
                   active
@@ -100,31 +100,31 @@ export function Afm1TrajectoryChart({
               data={trajectory}
               margin={{ top: 10, right: 12, left: -12, bottom: 0 }}
             >
-              <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+              <CartesianGrid strokeDasharray="3 3" stroke="#E2DACB" />
               <XAxis
                 dataKey="day"
-                tick={{ fontSize: 11, fill: "#64748B" }}
-                axisLine={{ stroke: "#CBD5E1" }}
+                tick={{ fontSize: 11, fill: "#7C7363" }}
+                axisLine={{ stroke: "#CEC3AF" }}
               />
               <YAxis
-                tick={{ fontSize: 11, fill: "#64748B" }}
-                axisLine={{ stroke: "#CBD5E1" }}
+                tick={{ fontSize: 11, fill: "#7C7363" }}
+                axisLine={{ stroke: "#CEC3AF" }}
               />
               <Tooltip
                 contentStyle={{
                   borderRadius: "12px",
-                  borderColor: "#E2E8F0",
+                  borderColor: "#E2DACB",
                   fontSize: "12px",
                 }}
               />
               <ReferenceLine
                 y={50}
-                stroke="#DC2626"
+                stroke="#B4452A"
                 strokeDasharray="4 4"
                 label={{
-                  value: "EU Ceiling (50 ng/L)",
+                  value: "নিরাপদ সীমা (৫০)",
                   position: "insideTopRight",
-                  fill: "#DC2626",
+                  fill: "#B4452A",
                   fontSize: 10,
                 }}
               />
@@ -132,8 +132,8 @@ export function Afm1TrajectoryChart({
                 <Line
                   type="monotone"
                   dataKey="baselineAfm1"
-                  name="Baseline (No Action)"
-                  stroke="#94A3B8"
+                  name="কিছু না করলে"
+                  stroke="#A69C88"
                   strokeWidth={2}
                   strokeDasharray="4 4"
                   dot={false}
@@ -142,24 +142,25 @@ export function Afm1TrajectoryChart({
               <Line
                 type="monotone"
                 dataKey="projectedAfm1"
-                name="Projected AFM1 (ng/L)"
-                stroke="#047857"
+                name="দুধে বিষের আন্দাজ (ng/L)"
+                stroke="#3A6342"
                 strokeWidth={3}
-                dot={{ r: 3.5, fill: "#047857" }}
+                dot={{ r: 3.5, fill: "#3A6342" }}
                 activeDot={{ r: 5 }}
               />
             </LineChart>
           </ResponsiveContainer>
         ) : (
           <div className="h-full flex items-center justify-center rounded-xl bg-slate-50 border border-dashed border-slate-200 text-xs text-slate-500">
-            Weather history unavailable — trajectory paused (Strip Test Required)
+            <span className="font-bengali text-base">আগে উপরের ধাপগুলো শেষ করুন — তারপর এখানে হিসাব দেখাবে</span>
           </div>
         )}
       </div>
 
       <p className="text-[11px] text-slate-500">
-        MilkShield ranks risk and directs strip/lab testing. It never claims to
-        measure toxin concentration from a photo.
+        <span className="font-bengali text-sm">
+          লাল দাগের উপরে গেলে দুধ নিরাপদ নয়। এটি আন্দাজ — নিশ্চিত হতে স্ট্রিপ টেস্ট করান।
+        </span>
       </p>
     </div>
   );
