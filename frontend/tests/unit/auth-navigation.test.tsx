@@ -15,6 +15,7 @@ const router = vi.hoisted(() => ({ replace: vi.fn() }));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => router,
+  usePathname: () => "/farmer",
 }));
 
 vi.mock("next/link", async () => {

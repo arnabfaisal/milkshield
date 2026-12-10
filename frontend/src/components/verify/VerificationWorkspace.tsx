@@ -42,7 +42,7 @@ export default function VerificationWorkspace() {
 
   return (
     <div className="space-y-5">
-      <header>
+      <header className="ms-hero-bg rounded-xl border border-emerald-100 p-5 sm:p-6">
         <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-800">
           Surface C · commercial trust
         </p>
@@ -54,7 +54,7 @@ export default function VerificationWorkspace() {
         </p>
       </header>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+      <section className="rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
         <div className="mb-4">
           <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-800">
             Public QR lookup
@@ -66,7 +66,7 @@ export default function VerificationWorkspace() {
         <PassportLookupForm />
       </section>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+      <section className="rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
         <div className="mb-4 flex items-start gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-800">
             <KeyRound aria-hidden="true" className="h-5 w-5" />
@@ -122,7 +122,7 @@ export default function VerificationWorkspace() {
       {issuedPassport !== null && !hasVerifiedIssuedPassport && (
         <section
           role="status"
-          className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950"
+          className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950"
         >
           Passport {issuedPassport.lot_id} was issued. Public integrity verification is still pending.
           <Link

@@ -26,7 +26,7 @@ export default function TestingPriorityQueue({
   );
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+    <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 p-4 sm:p-5">
         <div>
           <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-800">

@@ -232,10 +232,25 @@ def test_orm_metadata_and_seed_unions_complete() -> None:
     }
     assert expected_tables.issubset(set(Base.metadata.tables.keys()))
     assert len(BANGLADESH_DAIRY_UNIONS) == 6
-    assert len(ADVISORY_SCRIPTS) == 5
+    assert len(ADVISORY_SCRIPTS) == 6
 
     # Verify PostgreSQL DDL compiles cleanly for every table
     pg_dialect = postgresql.dialect()
     for table_name in expected_tables:
         ddl = str(CreateTable(Base.metadata.tables[table_name]).compile(dialect=pg_dialect))
         assert table_name in ddl
+
+
+def test_all_64_districts_are_selectable_areas_with_bangladesh_coordinates() -> None:
+    from app.db.seed_unions import ALL_FARMER_AREAS, BANGLADESH_DISTRICT_AREAS
+    from app.modules.scans.service import _SEED_COORDS as scan_coords
+    from app.modules.weather.repository import _SEED_CENTROID_MAP as weather_coords
+
+    assert len(BANGLADESH_DISTRICT_AREAS) == 64
+    ids = [area.union_id for area in ALL_FARMER_AREAS]
+    assert len(ids) == len(set(ids)) == 70
+    for area in BANGLADESH_DISTRICT_AREAS:
+        assert area.union_id.startswith("dist_")
+        assert 20.5 < area.latitude < 26.7 and 88.0 < area.longitude < 92.7, area
+        assert area.smallholder_count == 0  # no unverified farm counts
+        assert area.union_id in weather_coords and area.union_id in scan_coords

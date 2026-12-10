@@ -7,6 +7,7 @@ import {
   MapContainer,
   TileLayer,
   Tooltip,
+  useMap,
 } from "react-leaflet";
 import type { DairyBeltGeoJson } from "@/types/api";
 import type { VillageRiskSummary } from "@/types/api";
@@ -18,10 +19,30 @@ interface DairyBeltMapProps {
 }
 
 function riskColor(tier: VillageRiskSummary["risk_tier"]): string {
-  if (tier === "RED") return "#b91c1c";
-  if (tier === "AMBER") return "#b45309";
-  if (tier === "ABSTAIN") return "#6d28d9";
-  return "#047857";
+  if (tier === "RED") return "#B4452A";
+  if (tier === "AMBER") return "#C98A1B";
+  if (tier === "ABSTAIN") return "#6B5B8A";
+  return "#3A6342";
+}
+
+/** Zoom the map so every village with data is visible (districts can be far from the belt). */
+function FitToVillages({ villages }: DairyBeltMapProps) {
+  const map = useMap();
+  const key = villages.map((village) => village.union_id).join(",");
+  useEffect(() => {
+    if (villages.length === 0) return;
+    const lats = villages.map((village) => village.latitude);
+    const lons = villages.map((village) => village.longitude);
+    map.fitBounds(
+      [
+        [Math.min(...lats), Math.min(...lons)],
+        [Math.max(...lats), Math.max(...lons)],
+      ],
+      { padding: [36, 36], maxZoom: 8 }
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, key]);
+  return null;
 }
 
 export default function DairyBeltMap({ villages }: DairyBeltMapProps) {
@@ -107,12 +128,13 @@ export default function DairyBeltMap({ villages }: DairyBeltMapProps) {
         <GeoJSON
           data={boundary}
           style={{
-            color: "#64748b",
-            fillColor: "#e7eee8",
+            color: "#7C7363",
+            fillColor: "#EAE2D1",
             fillOpacity: 0.62,
             weight: 1.5,
           }}
         />
+        <FitToVillages villages={villages} />
         {villages.map((village) => (
           <CircleMarker
             center={[village.latitude, village.longitude]}

@@ -25,7 +25,7 @@ export default function DashboardState({
   return (
     <div
       aria-live="polite"
-      className={`rounded-2xl border p-6 ${
+      className={`rounded-lg border p-6 ${
         state === "offline"
           ? "border-amber-300 bg-amber-50 text-amber-950"
           : state === "error"

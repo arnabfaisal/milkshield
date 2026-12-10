@@ -39,6 +39,8 @@ export function computeLocalKinetics(params: {
   rhPct: number;
   intervention: InterventionType;
   weatherAvailable?: boolean;
+  /** Substrate multiplier (maize 1.0, mixed 1.12, oilcake 1.42); see feedTypes.ts. */
+  feedSusceptibility?: number;
 }): LocalKineticsResult {
   const {
     damagedKernelPct,
@@ -47,6 +49,7 @@ export function computeLocalKinetics(params: {
     rhPct,
     intervention,
     weatherAvailable = true,
+    feedSusceptibility = 1,
   } = params;
 
   if (!weatherAvailable) {
@@ -68,7 +71,7 @@ export function computeLocalKinetics(params: {
   // Base AFB1 (ug/kg) from damaged kernel % and environmental stress
   const baseFeedAfb1 = Math.max(
     1.2,
-    damagedKernelPct * 0.42 * tempFactor * rhFactor * storageFactor
+    damagedKernelPct * 0.42 * tempFactor * rhFactor * storageFactor * feedSusceptibility
   );
 
   // Hepatic carry-over: ~2.0% of feed AFB1 -> milk AFM1 (ng/L)
@@ -91,7 +94,7 @@ export function computeLocalKinetics(params: {
       projectedAfm1 * Math.pow(1 + dailyGrowthRate * interventionGrowthDampener, d)
     );
     trajectory.push({
-      day: d === 0 ? "Today" : `+${d}d`,
+      day: d === 0 ? "আজ" : `+${"০১২৩৪৫৬৭৮৯"[d]}দিন`,
       dayIndex: d,
       baselineAfm1: baseVal,
       projectedAfm1: projVal,

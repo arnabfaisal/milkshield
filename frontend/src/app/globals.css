@@ -2,16 +2,31 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --font-inter: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-bengali: "Noto Sans Bengali", "Hind Siliguri", "SolaimanLipi", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+/* Font variables come from next/font in app/layout.tsx; the fallbacks cover offline/tests. */
+body {
+  background-color: #f4efe4;
+  color: #1c1b17;
+  font-family: var(--font-sans, ui-sans-serif), system-ui, -apple-system, sans-serif;
 }
 
-body {
-  background-color: #f8fafc;
-  color: #0f172a;
-  font-family: var(--font-inter);
+/* Editorial serif for page and section headings across the app. */
+h1,
+h2 {
+  font-family: var(--font-display, Georgia), Georgia, serif;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+/* Quiet section header band (replaces the earlier gradient hero backgrounds). */
+.ms-hero-bg {
+  background-color: #eae2d1;
+  background-image: radial-gradient(rgba(35, 65, 44, 0.07) 1px, transparent 1px);
+  background-size: 14px 14px;
+}
+
+::selection {
+  background: #e2b75a;
+  color: #1c1b17;
 }
 
 .tabular-nums {

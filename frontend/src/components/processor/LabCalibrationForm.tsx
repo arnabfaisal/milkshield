@@ -131,7 +131,7 @@ export default function LabCalibrationForm({
   const isBusy = state === "uploading" || state === "recalibrating";
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+    <section className="rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
       <div className="mb-4">
         <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-800">
           Accredited assay · Bayesian update

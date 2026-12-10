@@ -205,6 +205,8 @@ def test_google_login_issues_scoped_milkshield_tokens_for_verified_registered_em
     assert body["user"]["identifier"] == "processor@milkshield.bd"
     assert body["user"]["role"] == "processor"
     assert body["user"]["union_id"] is None
+    from app.db.seed_unions import BANGLADESH_DISTRICT_AREAS
+
     assert body["user"]["scoped_union_ids"] == [
         "shahjadpur",
         "bera",
@@ -212,6 +214,7 @@ def test_google_login_issues_scoped_milkshield_tokens_for_verified_registered_em
         "sirajdikhan",
         "patiya",
         "sherpur",
+        *(area.union_id for area in BANGLADESH_DISTRICT_AREAS),
     ]
 
     me_response = isolated_client.get(

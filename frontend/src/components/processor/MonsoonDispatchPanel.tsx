@@ -80,7 +80,7 @@ export default function MonsoonDispatchPanel({
   const isMockMode = apiClient.isMockMode();
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+    <section className="rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
       <div className="mb-4 flex items-start justify-between gap-3">
         <div>
           <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-800">

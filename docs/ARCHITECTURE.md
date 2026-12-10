@@ -74,6 +74,28 @@ Every subsystem in MilkShield MUST uphold the five constitutional invariants def
 - The user confirmed these choices: unverified email `401`, missing server client ID `503`, institutional roles only, and role-aware destination.
 - The user approved implementation of this extension as documented in [the implementation plan](./IMPLEMENTATION_PLAN_AUTH_GOOGLE_OAUTH.md).
 
+### 1.5 Feed Type Selector (Farmer PWA, 2026-12-09)
+
+Dairy cattle eat more than maize; oilcake and mixed concentrate carry equal or higher aflatoxin risk. The backend already accepts `feed_type ∈ {maize, oilcake, mixed}` with substrate susceptibility `1.00 / 1.42 / 1.12` (`backend/app/modules/kinetics/constants.py`); the PWA hard-coded `maize`.
+
+```mermaid
+flowchart LR
+    Pick["Farmer picks feed<br/>ভুট্টা / খৈল / দানাদার মিশ্র"] -->|maize| Photo["Snap → ONNX vision<br/>(unchanged flow)"]
+    Pick -->|oilcake / mixed| Ask["Ask: storage time? (4 / 14 / 28 d)<br/>how much looks bad? (none / little / ¼ / ½)"]
+    Ask --> NoPhoto["No photo model:<br/>damage % (≥ 10% proxy) × susceptibility<br/>+ storage days + union weather"]
+    NoPhoto --> Gate{"weather ready?"}
+    Gate -->|no| AW["ABSTAIN · MS_ABSTAIN_WEATHER_01"]
+    Gate -->|yes| Tier{"local kinetics tier"}
+    Tier -->|RED| RF["RED · MS_RED_FEED_01<br/>(feed-agnostic wording)"]
+    Tier -->|AMBER / GREEN| AM["AMBER · MS_AMBER_01<br/>(never GREEN without a photo)"]
+```
+
+- Module boundary: pure logic in `frontend/src/lib/kinetics/feedTypes.ts` (options, `UNVERIFIED_DAMAGE_PROXY_PCT = 10`, `resolveStorageOnlyTier`, `storageOnlyScriptId`); `localKinetics.computeLocalKinetics` gains an optional `feedSusceptibility` multiplier (default 1, so maize results are unchanged).
+- Two questions gate the result for non-photo feeds; nothing is shown until both are answered. Storage time maps to 4 / 14 / 28 days (the slider can fine-tune it). Visible damage — mould, clumps, black/green spots, musty smell — maps to 10 / 15 / 25 / 50 %, shown with pie icons for low-literacy users (`STORAGE_ANSWERS`, `DAMAGE_ANSWERS`, `damagePctForAnswer`).
+- Safety: a feed nobody has photographed is never shown GREEN; missing weather abstains. Aflatoxin is invisible, so "none visible" still uses the 10% caution proxy (the AMBER damage threshold), never zero. A quarter or more visibly bad is RED through the existing `damagedKernelPct >= 25` rule. These are farmer estimates, not measurements, and the UI says so.
+- New fixed script `MS_RED_FEED_01` (`allow_sync: false`, `/audio/bn/red_feed_01.ogg`) because `MS_RED_01` names maize ("এই ভুট্টা"). Its Bangla wording still needs food-safety reviewer approval, like the other clips.
+- Storage-only estimates stay on the device: `canSyncScan` requires a photo-checked maize scan. TODO(phase-3): sync non-photo feed checks once the backend kinetics path accepts a "no vision" input without abstaining.
+
 ## 2. Phase 2 — Independent Module Breakdown & Typed Contracts
 
 All backend modules strictly follow:

@@ -136,6 +136,7 @@ export const ScriptIdSchema = z.enum([
   "MS_GREEN_01",
   "MS_AMBER_01",
   "MS_RED_01",
+  "MS_RED_FEED_01",
   "MS_ABSTAIN_PHOTO_01",
   "MS_ABSTAIN_WEATHER_01",
 ]);
@@ -178,6 +179,7 @@ export const AdvisoryRegistryResponseSchema = z.object({
     MS_GREEN_01: AdvisoryVerdictSchema,
     MS_AMBER_01: AdvisoryVerdictSchema,
     MS_RED_01: AdvisoryVerdictSchema,
+    MS_RED_FEED_01: AdvisoryVerdictSchema,
     MS_ABSTAIN_PHOTO_01: AdvisoryVerdictSchema,
     MS_ABSTAIN_WEATHER_01: AdvisoryVerdictSchema,
   }),

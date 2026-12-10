@@ -76,14 +76,14 @@ export default function VerifyLotPage() {
       {state === "loading" && (
         <div
           role="status"
-          className="flex min-h-40 items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white text-sm font-semibold text-slate-600"
+          className="flex min-h-40 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white text-sm font-semibold text-slate-600"
         >
           <LoaderCircle aria-hidden="true" className="h-5 w-5 animate-spin" />
           Checking lot {lotId} against the signed ledger…
         </div>
       )}
       {state === "empty" && (
-        <div role="alert" className="rounded-2xl border border-slate-200 bg-white p-5">
+        <div role="alert" className="rounded-lg border border-slate-200 bg-white p-5">
           <h2 className="font-bold text-slate-900">Invalid verification link</h2>
           <p className="mt-1 text-sm text-slate-600">{message}</p>
         </div>
@@ -91,7 +91,7 @@ export default function VerifyLotPage() {
       {state === "offline" && (
         <div
           role="alert"
-          className="rounded-2xl border border-amber-300 bg-amber-50 p-5 text-amber-950"
+          className="rounded-lg border border-amber-300 bg-amber-50 p-5 text-amber-950"
         >
           <h2 className="font-bold">Offline verification unavailable</h2>
           <p className="mt-1 text-sm">{message}</p>
@@ -100,7 +100,7 @@ export default function VerifyLotPage() {
       {state === "error" && (
         <div
           role="alert"
-          className="rounded-2xl border border-red-200 bg-red-50 p-5 text-red-900"
+          className="rounded-lg border border-red-200 bg-red-50 p-5 text-red-900"
         >
           <h2 className="font-bold">Verification failed</h2>
           <p className="mt-1 text-sm">{message}</p>

@@ -20,10 +20,10 @@ interface RiskAnalyticsChartsProps {
 }
 
 const TIER_COLORS = {
-  RED: "#b91c1c",
-  AMBER: "#b45309",
-  GREEN: "#047857",
-  ABSTAIN: "#6d28d9",
+  RED: "#B4452A",
+  AMBER: "#C98A1B",
+  GREEN: "#3A6342",
+  ABSTAIN: "#6B5B8A",
 } as const;
 
 export default function RiskAnalyticsCharts({
@@ -42,7 +42,7 @@ export default function RiskAnalyticsCharts({
 
   return (
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(15rem,0.8fr)]">
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+      <section className="rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
         <div className="mb-3">
           <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-800">
             Current union snapshot
@@ -65,18 +65,22 @@ export default function RiskAnalyticsCharts({
                 data={rankedVillages}
                 margin={{ top: 16, right: 12, bottom: 4, left: -12 }}
               >
-                <CartesianGrid stroke="#e2e8f0" strokeDasharray="3 3" vertical={false} />
+                <CartesianGrid stroke="#E2DACB" strokeDasharray="3 3" vertical={false} />
                 <XAxis
                   axisLine={false}
                   dataKey="name_en"
                   interval={0}
-                  tick={{ fill: "#475569", fontSize: 10 }}
+                  tick={{ fill: "#5E574B", fontSize: 10 }}
+                  tickFormatter={(name: string) => name.replace(/ District$/, "")}
+                  angle={-35}
+                  textAnchor="end"
+                  height={52}
                   tickLine={false}
-                  tickMargin={8}
+                  tickMargin={4}
                 />
                 <YAxis
                   axisLine={false}
-                  tick={{ fill: "#64748b", fontSize: 10 }}
+                  tick={{ fill: "#7C7363", fontSize: 10 }}
                   tickLine={false}
                   unit=" "
                 />
@@ -86,8 +90,8 @@ export default function RiskAnalyticsCharts({
                 />
                 <ReferenceLine
                   y={50}
-                  label={{ value: "50 ng/L", fill: "#b91c1c", fontSize: 10 }}
-                  stroke="#b91c1c"
+                  label={{ value: "50 ng/L", fill: "#B4452A", fontSize: 10 }}
+                  stroke="#B4452A"
                   strokeDasharray="5 4"
                 />
                 <Bar
@@ -112,7 +116,7 @@ export default function RiskAnalyticsCharts({
         </p>
       </section>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+      <section className="rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
         <div className="mb-3">
           <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-800">
             Village distribution

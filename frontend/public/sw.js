@@ -1,7 +1,17 @@
-const CACHE_NAME = "milkshield-pwa-v6";
+const CACHE_NAME = "milkshield-pwa-v8";
 const DATABASE_NAME = "milkshield_farmer_db";
 const PRECACHE_ASSETS = [
+  "/",
   "/farmer",
+  "/images/maize-pile.jpg",
+  "/images/feed-oilcake.jpg",
+  "/images/feed-pellets.jpg",
+  "/images/feed-woman.jpg",
+  "/images/maize-example.jpg",
+  "/images/damage-none.jpg",
+  "/images/damage-little.jpg",
+  "/images/damage-quarter.jpg",
+  "/images/damage-half.jpg",
   "/dashboard",
   "/manifest.json",
   "/icon.svg",
@@ -9,6 +19,7 @@ const PRECACHE_ASSETS = [
   "/models/manifest.json",
   "/geo/bd_dairy_belt.geojson",
   "/audio/bn/red_02.ogg",
+  "/audio/bn/red_feed_01.ogg",
   "/audio/bn/amber_02.ogg",
   "/audio/bn/green_02.ogg",
   "/audio/bn/abstain_photo_02.ogg",
