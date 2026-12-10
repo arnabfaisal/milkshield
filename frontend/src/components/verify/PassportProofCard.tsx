@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { AlertOctagon, CheckCircle2, Fingerprint, ShieldCheck } from "lucide-react";
+import PassportQrCode from "@/components/verify/PassportQrCode";
 import type { PassportVerifyResponse } from "@/types/api";
 import {
   countBlockedReplayAttempts,
@@ -203,6 +204,10 @@ export default function PassportProofCard({
           tone={verified ? "green" : "neutral"}
         />
       </div>
+
+      {passport.status === "VALID" && !mockMode && (
+        <PassportQrCode lotId={passport.lot_id} />
+      )}
 
       <div className="overflow-hidden rounded-xl bg-slate-900 p-4 font-mono text-[11px] leading-relaxed text-slate-100">
         <p className="text-slate-400">CRYPTOGRAPHIC RECORD</p>

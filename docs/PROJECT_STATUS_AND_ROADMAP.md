@@ -169,10 +169,12 @@ readiness.
    (`ml/vision/generate_bangla_tts.py`) of the fixed, human-authored scripts, not
    human recordings approved by food-safety reviewers. A Web Audio chime is the
    fallback.
-3. **Google sign-in needs deployment configuration.** The current environment
-   leaves `GOOGLE_CLIENT_ID` and `NEXT_PUBLIC_GOOGLE_CLIENT_ID` blank. The login
-   screen therefore shows a configuration hint and disables the button. A
-   live Google-issued token exchange has not been verified.
+3. **Google sign-in works locally, in Testing mode.** A live Google-issued
+   token exchange was verified on 2026-12-10 (`POST /api/v1/auth/google` → 200)
+   for a Gmail registered as a feed-mill operator. The OAuth app is in Google's
+   Testing mode (test users only), operators are added with
+   `app.db.register_google_operator` rather than an admin screen, and a deployed
+   origin must be added to the OAuth client before Google sign-in works there.
 4. **External alert delivery is not integrated.** Alerts resolve fixed Bangla
    scripts and go through the `AlertDeliveryGateway` interface, whose default is
    a deterministic adapter; no live SMS, WhatsApp or IVR carrier is connected.

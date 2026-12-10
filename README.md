@@ -83,6 +83,13 @@ uploads are rejected). The server then:
 A passport is evidence about a photographed sample, not a laboratory
 measurement of the whole lot; buyers should still sample and test.
 
+Every `VALID` passport card shows a **QR label** that opens
+`<app origin>/verify/<lot id>`, with **Download QR** (PNG) and **Print label**
+buttons for the sack or delivery note. The QR is generated in the browser with
+the `qrcode` package. When the app is opened on `localhost` the QR only works on
+that computer, and the card says so; phones can scan it once the app is deployed
+or opened through the computer's network address.
+
 ## Architecture and request flow
 
 ```mermaid
@@ -285,6 +292,26 @@ Dashboard access is restricted to dashboard roles. Feed-mill accounts are routed
 to passport verification. Farmer scans remain anonymous and do not require a
 login. These are development seed identities, not deployable customer accounts.
 
+### Google sign-in for a real Gmail
+
+Google sign-in admits only an email that already exists as an active
+institutional user. To let a Gmail sign in:
+
+1. In Google Cloud Console (Google Auth Platform), add the Gmail under
+   **Audience → Test users** while the app is in Testing, and list the frontend
+   origin (for example `http://localhost:3000`) under the Web client's
+   **Authorized JavaScript origins**.
+2. Register it in MilkShield, copying role and scope from a demo account:
+
+   ```bash
+   docker compose exec -T backend python -m app.db.register_google_operator \
+     --email someone@gmail.com --like feedmill@milkshield.bd
+   ```
+
+   Use `--like processor@milkshield.bd` for a dairy-company dashboard account.
+   The account gets a random password hash, so it can only sign in with Google.
+   Running the command again updates the role and scope.
+
 ## Local development and tests (without a Docker app stack)
 
 The tests use deterministic in-memory service adapters and do not require a
@@ -335,7 +362,7 @@ npm --prefix frontend run build
 ```
 
 Last full run (2026-12-10): **104 backend tests**, **4 ML vision tests** and
-**43 frontend Vitest tests** passed; `ruff check backend ml/vision` and the
+**46 frontend Vitest tests** passed; `ruff check backend ml/vision` and the
 TypeScript check were clean. Backend tests replace the YOLO model with a stub
 except for one real-model smoke test.
 
