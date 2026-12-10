@@ -14,13 +14,23 @@ export function getPassportIntegrityAlert(
   ) {
     return "TAMPER_DETECTED";
   }
-  if (
-    passport.status === "PHASH_BLOCKED" ||
-    passport.audit_logs.some((entry) => entry.event_type === "PHASH_BLOCKED")
-  ) {
+  // Only the server status decides whether THIS lot is blocked. A PHASH_BLOCKED
+  // audit entry on a VALID passport records a later lot that tried to reuse this
+  // lot's tray photo and was rejected; the original lot stays valid.
+  if (passport.status === "PHASH_BLOCKED") {
     return "PHASH_BLOCKED";
   }
   return null;
+}
+
+/** Replay attempts by other lots that were blocked against this (valid) lot. */
+export function countBlockedReplayAttempts(
+  passport: PassportVerifyResponse
+): number {
+  if (passport.status !== "VALID") return 0;
+  return passport.audit_logs.filter(
+    (entry) => entry.event_type === "PHASH_BLOCKED"
+  ).length;
 }
 
 export function isCryptographicallyVerified(

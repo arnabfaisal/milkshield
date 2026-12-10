@@ -4,6 +4,7 @@ import Link from "next/link";
 import { AlertOctagon, CheckCircle2, Fingerprint, ShieldCheck } from "lucide-react";
 import type { PassportVerifyResponse } from "@/types/api";
 import {
+  countBlockedReplayAttempts,
   getPassportIntegrityAlert,
   isCryptographicallyVerified,
 } from "@/lib/verification/integrity";
@@ -22,6 +23,7 @@ export default function PassportProofCard({
   const phashBlocked = integrityAlert === "PHASH_BLOCKED";
   const notFound = passport.status === "NOT_FOUND";
   const verified = isCryptographicallyVerified(passport, mockMode);
+  const blockedReplays = countBlockedReplayAttempts(passport);
 
   if (notFound) {
     return (
@@ -76,6 +78,25 @@ export default function PassportProofCard({
             <p className="font-mono text-sm font-extrabold">PHASH_BLOCKED</p>
             <p className="mt-1 text-sm leading-relaxed">
               Duplicate-tray attestation was blocked. This lot is not verified.
+            </p>
+          </div>
+        </div>
+      )}
+      {blockedReplays > 0 && (
+        <div
+          className="flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950"
+          role="status"
+        >
+          <Fingerprint aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0" />
+          <div>
+            <p className="text-sm font-extrabold">
+              Photo reuse blocked · this lot is still valid
+            </p>
+            <p className="mt-1 text-sm leading-relaxed">
+              {blockedReplays === 1
+                ? "Another lot tried to reuse this lot's tray photo and was rejected."
+                : `${blockedReplays} other lots tried to reuse this lot's tray photo and were rejected.`}{" "}
+              This passport's own signature and pHash are unaffected.
             </p>
           </div>
         </div>
@@ -183,9 +204,11 @@ export default function PassportProofCard({
               <li
                 className={`rounded-lg border p-3 text-xs ${
                   entry.event_type === "TAMPER_DETECTED" ||
-                  entry.event_type === "PHASH_BLOCKED"
+                  (entry.event_type === "PHASH_BLOCKED" && phashBlocked)
                     ? "border-red-300 bg-red-50 text-red-900"
-                    : "border-slate-200 bg-slate-50 text-slate-700"
+                    : entry.event_type === "PHASH_BLOCKED"
+                      ? "border-amber-300 bg-amber-50 text-amber-900"
+                      : "border-slate-200 bg-slate-50 text-slate-700"
                 }`}
                 key={`${entry.event_type}-${entry.created_at_utc}-${index}`}
               >
