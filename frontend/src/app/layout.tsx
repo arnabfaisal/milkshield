@@ -78,10 +78,11 @@ export default function RootLayout({
                   ল্যাব টেস্ট করান।
                 </p>
                 <p>
-                  Photos: Frameofashik, Afifa Afrin (CC BY-SA 4.0) and Thamizhpparithi Maari
-                  (CC BY-SA 3.0) via Wikimedia Commons; Jaman Asad, Monoar Rahman Rony and Fareed
-                  Akhyear Chowdhury via Unsplash; kernel images from the White Maize Kernels dataset
-                  (Kiwoli et al., 2026, CC0).
+                  Photos: Frameofashik, Afifa Afrin, Ayman Nakib Badhan, Jayedju149, Kafasae
+                  (CC BY-SA 4.0), Thamizhpparithi Maari (CC BY-SA 3.0), David Stanley (CC BY 2.0)
+                  and Water Alternatives Photos (CC0) via Wikimedia Commons;
+                  Jaman Asad, Monoar Rahman Rony and Fareed Akhyear Chowdhury via Unsplash; kernel
+                  images from the White Maize Kernels dataset (Kiwoli et al., 2026, CC0).
                 </p>
               </div>
             </div>

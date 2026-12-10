@@ -78,9 +78,9 @@ type Audience = "dairy" | "mill" | null;
 const AUDIENCE_COPY = {
   dairy: {
     title: "ডেইরি কোম্পানির লগইন",
-    photo: "/images/calf-nursing.jpg",
-    alt: "দুধ খাচ্ছে একটি বাছুর",
-    credit: "Photo: Fareed Akhyear Chowdhury / Unsplash",
+    photo: "/images/milkman-cans.jpg",
+    alt: "কুয়াশার ভোরে মোটরসাইকেলে দুধের ক্যান বাঁধছেন একজন দুধ সংগ্রাহক",
+    credit: "Photo: Ayman Nakib Badhan / Wikimedia Commons, CC BY-SA 4.0",
     heading: "কোন গ্রামের দুধ আগে পরীক্ষা করবেন — জেনে নিন।",
     lines: ["গ্রামভিত্তিক ঝুঁকির ম্যাপ", "কোন কেন্দ্রে আগে টেস্ট করবেন তার তালিকা", "ল্যাবের ফল দিয়ে হিসাব ঠিক করা", "পুরো এলাকায় বাংলা সতর্কবার্তা"],
   },
@@ -273,7 +273,15 @@ export default function LoginPage() {
         />
       )}
 
-      <section className="rounded-lg border border-slate-200 bg-white p-6 sm:p-8">
+      <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+        <div className="ms-field-stripe h-1.5" aria-hidden="true" />
+        <figure className="relative h-32 w-full lg:hidden">
+          <Image src={copy.photo} alt={copy.alt} fill sizes="100vw" className="object-cover" />
+          <figcaption className="absolute bottom-1.5 right-2 rounded bg-black/40 px-2 py-0.5 font-sans text-[10px] text-white/85">
+            {copy.credit}
+          </figcaption>
+        </figure>
+        <div className="p-6 sm:p-8">
         <div className="mb-6 flex items-start gap-3">
           <LogoMark className="h-11 w-11 shrink-0" />
           <div>
@@ -406,6 +414,7 @@ export default function LoginPage() {
           >
             <span className="font-bengali text-base">আমি খামারি — লগইন ছাড়াই ঢুকুন</span>
           </Link>
+        </div>
         </div>
       </section>
       </div>

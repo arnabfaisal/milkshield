@@ -1,10 +1,13 @@
 import type { Config } from "tailwindcss";
 
 /**
- * MilkShield "field journal" palette. The standard Tailwind names are re-mapped to
+ * MilkShield palette, taken from Bangladeshi fields: paddy green, mustard yellow,
+ * terracotta clay, warm stone. (Earlier "field journal" tones were more muted.) The standard Tailwind names are re-mapped to
  * earthy tones so every existing component picks up the new look:
  *   emerald → forest green (primary)   amber → ochre (caution)
  *   red     → clay (danger)            slate → warm stone (neutrals)
+ * emerald and amber read CSS variables (app/globals.css) so a page can swap them:
+ * `.ms-theme-kantha` turns them indigo/terracotta, `.ms-theme-default` restores them.
  */
 const config: Config = {
   content: [
@@ -15,47 +18,47 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        paper: { DEFAULT: "#F4EFE4", deep: "#EAE2D1" },
+        paper: { DEFAULT: "#FAF6EC", deep: "#F1E9D6" },
         ink: { DEFAULT: "#1C1B17", soft: "#4B473E" },
-        maize: { DEFAULT: "#D89B2B", deep: "#A86F13" },
+        maize: { DEFAULT: "#F3B31B", deep: "#B97B06" },
         emerald: {
-          50: "#F1F4EF",
-          100: "#DFE8DC",
-          200: "#C2D3BE",
-          300: "#9CB897",
-          400: "#6F9670",
-          500: "#4C7A52",
-          600: "#3A6342",
-          700: "#2E5136",
-          800: "#23412C",
-          900: "#1B3323",
-          950: "#102117",
+          50: "rgb(var(--ms-emerald-50) / <alpha-value>)",
+          100: "rgb(var(--ms-emerald-100) / <alpha-value>)",
+          200: "rgb(var(--ms-emerald-200) / <alpha-value>)",
+          300: "rgb(var(--ms-emerald-300) / <alpha-value>)",
+          400: "rgb(var(--ms-emerald-400) / <alpha-value>)",
+          500: "rgb(var(--ms-emerald-500) / <alpha-value>)",
+          600: "rgb(var(--ms-emerald-600) / <alpha-value>)",
+          700: "rgb(var(--ms-emerald-700) / <alpha-value>)",
+          800: "rgb(var(--ms-emerald-800) / <alpha-value>)",
+          900: "rgb(var(--ms-emerald-900) / <alpha-value>)",
+          950: "rgb(var(--ms-emerald-950) / <alpha-value>)",
         },
         amber: {
-          50: "#FBF5E8",
-          100: "#F5E6C4",
-          200: "#ECD08E",
-          300: "#E2B75A",
-          400: "#D89F35",
-          500: "#C98A1B",
-          600: "#A86F13",
-          700: "#855512",
-          800: "#6B4414",
-          900: "#573814",
-          950: "#321E08",
+          50: "rgb(var(--ms-amber-50) / <alpha-value>)",
+          100: "rgb(var(--ms-amber-100) / <alpha-value>)",
+          200: "rgb(var(--ms-amber-200) / <alpha-value>)",
+          300: "rgb(var(--ms-amber-300) / <alpha-value>)",
+          400: "rgb(var(--ms-amber-400) / <alpha-value>)",
+          500: "rgb(var(--ms-amber-500) / <alpha-value>)",
+          600: "rgb(var(--ms-amber-600) / <alpha-value>)",
+          700: "rgb(var(--ms-amber-700) / <alpha-value>)",
+          800: "rgb(var(--ms-amber-800) / <alpha-value>)",
+          900: "rgb(var(--ms-amber-900) / <alpha-value>)",
+          950: "rgb(var(--ms-amber-950) / <alpha-value>)",
         },
         red: {
-          50: "#FBF1EE",
-          100: "#F5DCD4",
-          200: "#EBB8A9",
-          300: "#DD8E78",
-          400: "#CC6A50",
-          500: "#B4452A",
-          600: "#9A3822",
-          700: "#7E2E1E",
-          800: "#66271C",
-          900: "#54231B",
-          950: "#2E0F0B",
+          50: "#FDF0EB",
+          100: "#FADACF",
+          200: "#F4B4A0",
+          300: "#EB896C",
+          400: "#DF6443",
+          500: "#C9472B",
+          600: "#A93820",
+          700: "#882D1C",
+          800: "#6E261B",
+          900: "#5A2219",
+          950: "#310E09",
         },
         slate: {
           50: "#F8F5EF",

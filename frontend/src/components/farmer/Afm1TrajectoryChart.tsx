@@ -143,9 +143,9 @@ export function Afm1TrajectoryChart({
                 type="monotone"
                 dataKey="projectedAfm1"
                 name="দুধে বিষের আন্দাজ (ng/L)"
-                stroke="#3A6342"
+                stroke="#34458F"
                 strokeWidth={3}
-                dot={{ r: 3.5, fill: "#3A6342" }}
+                dot={{ r: 3.5, fill: "#34458F" }}
                 activeDot={{ r: 5 }}
               />
             </LineChart>

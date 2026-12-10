@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { KeyRound } from "lucide-react";
+import PhotoHeader from "@/components/layout/PhotoHeader";
 import PassportIssueForm from "@/components/verify/PassportIssueForm";
 import PassportLookupForm from "@/components/verify/PassportLookupForm";
 import PassportProofCard from "@/components/verify/PassportProofCard";
@@ -42,17 +43,14 @@ export default function VerificationWorkspace() {
 
   return (
     <div className="space-y-5">
-      <header className="ms-hero-bg rounded-xl border border-emerald-100 p-5 sm:p-6">
-        <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-800">
-          Surface C · commercial trust
-        </p>
-        <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900">
-          Passport verification
-        </h1>
-        <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-600">
-          Check the server-verified Ed25519 signature, pHash link, and SHA-256 ledger digest for a feed lot.
-        </p>
-      </header>
+      <PhotoHeader
+        eyebrow="Surface C · commercial trust"
+        title="Passport verification"
+        subtitle="Check the server-verified Ed25519 signature, pHash link, and SHA-256 ledger digest for a feed lot."
+        photo="/images/feed-pellets.jpg"
+        alt="Pelleted cattle feed"
+        credit="Photo: Thamizhpparithi Maari / Wikimedia Commons, CC BY-SA 3.0"
+      />
 
       <section className="rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
         <div className="mb-4">

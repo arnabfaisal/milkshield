@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { LoaderCircle, WifiOff } from "lucide-react";
+import PhotoHeader from "@/components/layout/PhotoHeader";
 import PassportProofCard from "@/components/verify/PassportProofCard";
 import { apiClient } from "@/lib/api/client";
 import { verifyLotPassport } from "@/lib/api/verification";
@@ -55,14 +56,14 @@ export default function VerifyLotPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <header>
-        <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-800">
-          Public QR passport check
-        </p>
-        <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900">
-          Lot verification
-        </h1>
-      </header>
+      <PhotoHeader
+        eyebrow="Public QR passport check"
+        title="Lot verification"
+        subtitle={`Lot ${lotId} · checked against the signed MilkShield ledger. This is not a laboratory toxin measurement.`}
+        photo="/images/feed-pellets.jpg"
+        alt="Pelleted cattle feed"
+        credit="Photo: Thamizhpparithi Maari / Wikimedia Commons, CC BY-SA 3.0"
+      />
 
       {!isOnline && passport !== null && !isMockMode && (
         <p

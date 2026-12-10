@@ -2,9 +2,62 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Theme channels for Tailwind's emerald/amber (see tailwind.config.ts). */
+:root,
+.ms-theme-default {
+  --ms-emerald-50: 238 247 236;
+  --ms-emerald-100: 214 237 208;
+  --ms-emerald-200: 176 220 165;
+  --ms-emerald-300: 130 198 116;
+  --ms-emerald-400: 85 172 72;
+  --ms-emerald-500: 58 146 50;
+  --ms-emerald-600: 45 122 41;
+  --ms-emerald-700: 36 100 38;
+  --ms-emerald-800: 30 81 34;
+  --ms-emerald-900: 24 65 29;
+  --ms-emerald-950: 12 37 17;
+  --ms-amber-50: 255 248 224;
+  --ms-amber-100: 255 237 176;
+  --ms-amber-200: 254 221 120;
+  --ms-amber-300: 251 201 62;
+  --ms-amber-400: 243 179 27;
+  --ms-amber-500: 225 156 10;
+  --ms-amber-600: 185 123 6;
+  --ms-amber-700: 143 92 9;
+  --ms-amber-800: 111 71 14;
+  --ms-amber-900: 90 58 16;
+  --ms-amber-950: 51 31 4;
+}
+
+/* Farmer page: indigo + terracotta, like hand block print and nakshi kantha. */
+.ms-theme-kantha {
+  --ms-emerald-50: 238 241 250;
+  --ms-emerald-100: 220 226 244;
+  --ms-emerald-200: 185 196 232;
+  --ms-emerald-300: 141 157 214;
+  --ms-emerald-400: 98 118 192;
+  --ms-emerald-500: 67 87 168;
+  --ms-emerald-600: 52 69 143;
+  --ms-emerald-700: 42 56 118;
+  --ms-emerald-800: 34 45 96;
+  --ms-emerald-900: 27 36 77;
+  --ms-emerald-950: 16 21 46;
+  --ms-amber-50: 253 242 236;
+  --ms-amber-100: 250 224 210;
+  --ms-amber-200: 244 190 164;
+  --ms-amber-300: 236 150 112;
+  --ms-amber-400: 226 114 72;
+  --ms-amber-500: 210 88 46;
+  --ms-amber-600: 177 69 35;
+  --ms-amber-700: 141 55 30;
+  --ms-amber-800: 111 45 28;
+  --ms-amber-900: 91 39 25;
+  --ms-amber-950: 50 18 10;
+}
+
 /* Font variables come from next/font in app/layout.tsx; the fallbacks cover offline/tests. */
 body {
-  background-color: #f4efe4;
+  background-color: #fbf8f1;
   color: #1c1b17;
   font-family: var(--font-sans, ui-sans-serif), system-ui, -apple-system, sans-serif;
 }
@@ -19,13 +72,24 @@ h2 {
 
 /* Quiet section header band (replaces the earlier gradient hero backgrounds). */
 .ms-hero-bg {
-  background-color: #eae2d1;
-  background-image: radial-gradient(rgba(35, 65, 44, 0.07) 1px, transparent 1px);
+  background-color: #fff3cf;
+  background-image: radial-gradient(rgba(36, 100, 38, 0.08) 1px, transparent 1px);
   background-size: 14px 14px;
 }
 
+/* Thin "woven" stripe in field colors, used above photo stories and step cards. */
+.ms-field-stripe {
+  background-image: linear-gradient(
+    90deg,
+    #2d7a29 0 25%,
+    #f3b31b 25% 50%,
+    #c9472b 50% 75%,
+    #0369a1 75% 100%
+  );
+}
+
 ::selection {
-  background: #e2b75a;
+  background: #fbc93e;
   color: #1c1b17;
 }
 
@@ -51,4 +115,142 @@ h2 {
   height: 52px !important;
   line-height: 52px !important;
   font-size: 28px;
+}
+
+/* ---- Hand block-print (হাতের ছাপা) motif: flower, mustard dots, indigo diamonds ---- */
+.ms-blockprint {
+  height: 22px;
+  background-color: #fbf6ea;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cg fill='%23C9472B'%3E%3Ccircle cx='20' cy='20' r='3'/%3E%3Ccircle cx='20' cy='12.5' r='3.2' opacity='.85'/%3E%3Ccircle cx='20' cy='27.5' r='3.2' opacity='.85'/%3E%3Ccircle cx='12.5' cy='20' r='3.2' opacity='.85'/%3E%3Ccircle cx='27.5' cy='20' r='3.2' opacity='.85'/%3E%3C/g%3E%3Cg fill='%23F3B31B'%3E%3Ccircle cx='14.7' cy='14.7' r='1.6'/%3E%3Ccircle cx='25.3' cy='14.7' r='1.6'/%3E%3Ccircle cx='14.7' cy='25.3' r='1.6'/%3E%3Ccircle cx='25.3' cy='25.3' r='1.6'/%3E%3C/g%3E%3Cpath d='M0 2L2 0L4 2L2 4ZM36 38L38 36L40 38L38 40ZM36 2L38 0L40 2L38 4ZM0 38L2 36L4 38L2 40Z' fill='%231E2A5A'/%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+  background-position: center;
+  background-size: 22px 22px;
+  border-top: 2px solid #c9472b;
+  border-bottom: 2px solid #c9472b;
+}
+
+/* Same motif, faint mustard, as a texture on the dark hero panels. */
+.ms-blockprint-dark {
+  background-color: #121410;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cg fill='%23F3B31B' opacity='.07'%3E%3Ccircle cx='20' cy='20' r='3'/%3E%3Ccircle cx='20' cy='12.5' r='3.2'/%3E%3Ccircle cx='20' cy='27.5' r='3.2'/%3E%3Ccircle cx='12.5' cy='20' r='3.2'/%3E%3Ccircle cx='27.5' cy='20' r='3.2'/%3E%3Cpath d='M0 2L2 0L4 2L2 4ZM36 38L38 36L40 38L38 40ZM36 2L38 0L40 2L38 4ZM0 38L2 36L4 38L2 40Z'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 56px 56px;
+}
+
+/* ---- Scroll reveal (added by <Reveal> only after mount, never with reduced motion) ---- */
+.ms-reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 700ms ease-out,
+    transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.ms-reveal.ms-reveal-in {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---- Photo cards: lift + slow zoom on hover ---- */
+.ms-lift {
+  transition:
+    transform 300ms ease,
+    box-shadow 300ms ease;
+}
+.ms-lift:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 30px -12px rgba(18, 20, 16, 0.35);
+}
+.ms-zoom img {
+  transition: transform 900ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.ms-zoom:hover img {
+  transform: scale(1.07);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ms-reveal,
+  .ms-lift,
+  .ms-zoom img {
+    transition: none;
+  }
+  .ms-lift:hover,
+  .ms-zoom:hover img {
+    transform: none;
+  }
+}
+
+/* ---- Farmer page (kantha) effects ---- */
+/* Running "kantha" stitch just inside a card's edge. */
+.ms-kantha {
+  position: relative;
+}
+.ms-kantha::after {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border: 2px dashed rgb(var(--ms-emerald-600) / 0.38);
+  border-radius: 10px;
+  pointer-events: none;
+}
+
+/* Indigo dots instead of mustard in the block-print edge on kantha pages. */
+.ms-theme-kantha .ms-blockprint {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cg fill='%23C9472B'%3E%3Ccircle cx='20' cy='20' r='3'/%3E%3Ccircle cx='20' cy='12.5' r='3.2' opacity='.85'/%3E%3Ccircle cx='20' cy='27.5' r='3.2' opacity='.85'/%3E%3Ccircle cx='12.5' cy='20' r='3.2' opacity='.85'/%3E%3Ccircle cx='27.5' cy='20' r='3.2' opacity='.85'/%3E%3C/g%3E%3Cg fill='%234357A8'%3E%3Ccircle cx='14.7' cy='14.7' r='1.6'/%3E%3Ccircle cx='25.3' cy='14.7' r='1.6'/%3E%3Ccircle cx='14.7' cy='25.3' r='1.6'/%3E%3Ccircle cx='25.3' cy='25.3' r='1.6'/%3E%3C/g%3E%3Cpath d='M0 2L2 0L4 2L2 4ZM36 38L38 36L40 38L38 40ZM36 2L38 0L40 2L38 4ZM0 38L2 36L4 38L2 40Z' fill='%231E2A5A'/%3E%3C/svg%3E");
+}
+
+/* Slow drift-and-zoom on a hero photo. */
+@keyframes ms-kenburns {
+  from {
+    transform: scale(1) translate(0, 0);
+  }
+  to {
+    transform: scale(1.09) translate(-1.5%, -1%);
+  }
+}
+.ms-kenburns img {
+  animation: ms-kenburns 16s ease-in-out infinite alternate;
+}
+
+/* Hero text rises in on load. */
+@keyframes ms-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.ms-rise {
+  animation: ms-rise 800ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.ms-rise-2 {
+  animation: ms-rise 800ms 180ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+/* Small pop when a choice is ticked. */
+@keyframes ms-pop {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.15);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.ms-pop {
+  animation: ms-pop 320ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ms-kenburns img,
+  .ms-rise,
+  .ms-rise-2,
+  .ms-pop {
+    animation: none;
+  }
 }

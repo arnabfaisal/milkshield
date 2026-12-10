@@ -1,4 +1,5 @@
 import { Activity, MapPinned, ShieldAlert, TrendingUp } from "lucide-react";
+import CountUp from "@/components/effects/CountUp";
 import type { DashboardKpis } from "@/types/api";
 
 interface KpiSummaryProps {
@@ -10,13 +11,13 @@ const KPI_ITEMS = [
     key: "active_villages",
     label: "Active villages",
     icon: MapPinned,
-    format: (value: number) => value.toLocaleString(),
+    format: (value: number) => Math.round(value).toLocaleString(),
   },
   {
     key: "high_risk_hubs",
     label: "High-risk flagged",
     icon: ShieldAlert,
-    format: (value: number) => value.toLocaleString(),
+    format: (value: number) => Math.round(value).toLocaleString(),
   },
   {
     key: "peak_projected_afm1_ng_l",
@@ -40,7 +41,7 @@ export default function KpiSummary({ kpis }: KpiSummaryProps) {
         const value = kpis[item.key];
         return (
           <section
-            className="rounded-lg border border-slate-200 bg-white p-4"
+            className="ms-lift rounded-lg border border-slate-200 border-t-4 border-t-amber-400 bg-white p-4"
             key={item.key}
           >
             <div className="flex items-center justify-between gap-3">
@@ -48,7 +49,7 @@ export default function KpiSummary({ kpis }: KpiSummaryProps) {
               <Icon aria-hidden="true" className="h-4 w-4 text-emerald-800" />
             </div>
             <p className="mt-3 font-mono text-2xl font-bold tabular-nums text-slate-900">
-              {item.format(value)}
+              <CountUp value={value} format={item.format} />
             </p>
           </section>
         );

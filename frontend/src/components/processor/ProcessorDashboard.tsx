@@ -4,6 +4,8 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { LoaderCircle, RefreshCw, WifiOff } from "lucide-react";
+import Reveal from "@/components/effects/Reveal";
+import PhotoHeader from "@/components/layout/PhotoHeader";
 import DashboardState from "@/components/processor/DashboardState";
 import KpiSummary from "@/components/processor/KpiSummary";
 import LabCalibrationForm from "@/components/processor/LabCalibrationForm";
@@ -222,7 +224,7 @@ export default function ProcessorDashboard() {
 
       <KpiSummary kpis={overview.kpis} />
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+      <Reveal className="grid gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <section className="rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
           <div className="mb-3 flex items-start justify-between gap-3">
             <div>
@@ -240,7 +242,7 @@ export default function ProcessorDashboard() {
           <DairyBeltMap villages={overview.villages} />
         </section>
         <RiskAnalyticsCharts villages={overview.villages} />
-      </div>
+      </Reveal>
 
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
@@ -285,7 +287,7 @@ export default function ProcessorDashboard() {
         villages={overview.villages}
       />
 
-      <div className="grid gap-4 xl:grid-cols-2">
+      <Reveal className="grid gap-4 xl:grid-cols-2">
         <div id="lab-calibration">
           <LabCalibrationForm
             initialUnionId={selectedLabUnion || unionIds[0] || ""}
@@ -299,26 +301,22 @@ export default function ProcessorDashboard() {
           selectedUnionIds={selectedAlertUnions}
           unionIds={unionIds}
         />
-      </div>
+      </Reveal>
     </div>
   );
 }
 
 function PageHeading() {
   return (
-    <header className="ms-hero-bg flex flex-wrap items-center justify-between gap-4 rounded-xl border border-emerald-100 p-5 sm:p-6">
-      <div>
-        <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-800">
-          Surface B · processor &amp; feed mill
-        </p>
-        <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-          Bangladesh dairy belt
-        </h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Village-level risk ranking · prioritize strip and accredited lab testing
-        </p>
-      </div>
-      <div className="flex items-center gap-2 text-[11px] font-bold">
+    <PhotoHeader
+      eyebrow="Surface B · processor & feed mill"
+      title="Bangladesh dairy belt"
+      subtitle="Village-level risk ranking · prioritize strip and accredited lab testing"
+      photo="/images/milkman-cans.jpg"
+      alt="A milk collector loading milk cans onto a motorbike at dawn"
+      credit="Photo: Ayman Nakib Badhan / Wikimedia Commons, CC BY-SA 4.0"
+    >
+      <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
         {[
           ["bg-red-500", "RED"],
           ["bg-amber-500", "AMBER"],
@@ -330,6 +328,6 @@ function PageHeading() {
           </span>
         ))}
       </div>
-    </header>
+    </PhotoHeader>
   );
 }

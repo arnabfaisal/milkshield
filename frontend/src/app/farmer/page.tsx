@@ -1,5 +1,6 @@
 "use client";
 
+import Reveal from "@/components/effects/Reveal";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import NextImage from "next/image";
 import {
@@ -207,11 +208,11 @@ function DamagePie({ fraction }: { fraction: number }) {
   const largeArc = fraction > 0.5 ? 1 : 0;
   return (
     <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true">
-      <circle cx="12" cy="12" r={radius} fill="#fde68a" stroke="currentColor" strokeWidth="1.5" />
+      <circle cx="12" cy="12" r={radius} fill="#FAE0D2" stroke="currentColor" strokeWidth="1.5" />
       {fraction > 0 && (
         <path
           d={`M12 12 L12 ${12 - radius} A${radius} ${radius} 0 ${largeArc} 1 ${endX.toFixed(2)} ${endY.toFixed(2)} Z`}
-          fill="#3f6212"
+          fill="#8D371E"
         />
       )}
     </svg>
@@ -698,7 +699,7 @@ export default function FarmerPwaPage() {
           : "bg-emerald-700 text-white";
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5 overflow-x-hidden pb-8 font-bengali">
+    <div className="ms-theme-kantha mx-auto max-w-3xl space-y-5 overflow-x-hidden pb-8 font-bengali">
       {toastMessage && (
         <div
           role="status"
@@ -711,7 +712,7 @@ export default function FarmerPwaPage() {
 
       {/* Banner */}
       <section className="relative -mx-4 -mt-6 overflow-hidden sm:mx-0 sm:mt-0 sm:rounded-xl">
-        <div className="relative h-56 w-full sm:h-72">
+        <div className="ms-kenburns relative h-64 w-full overflow-hidden sm:h-80">
           <NextImage
             src="/images/feed-woman.jpg"
             alt="গরুর জন্য খাবার তৈরি করছেন একজন খামারি"
@@ -722,7 +723,7 @@ export default function FarmerPwaPage() {
           />
           <div className="absolute inset-0 bg-gradient-to-t from-[#14130f]/90 via-[#14130f]/40 to-transparent" />
         </div>
-        <div className="absolute inset-x-0 bottom-0 p-5 sm:p-7">
+        <div className="absolute inset-x-0 bottom-0 p-5 pb-10 sm:p-7 sm:pb-12">
           <span
             role="status"
             className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold ${
@@ -736,14 +737,15 @@ export default function FarmerPwaPage() {
             {!isOnline && <WifiOff className="h-4 w-4" />}
             {!modelReady ? "অ্যাপ চালু হচ্ছে…" : isOnline ? "প্রস্তুত" : "ইন্টারনেট নেই · তবুও চলবে"}
           </span>
-          <h1 className="mt-3 font-bengali text-3xl font-bold leading-tight text-white sm:text-4xl">
+          <h1 className="ms-rise mt-3 font-bengali text-3xl font-bold leading-tight text-white sm:text-4xl">
             আপনার গরুকে কী খাওয়াবেন?
           </h1>
-          <p className="mt-1 text-lg text-white/90">খাবারটা নিরাপদ কিনা — ছবি দেখে বুঝে নিন।</p>
+          <p className="ms-rise-2 mt-1 text-lg text-white/90">খাবারটা নিরাপদ কিনা — ছবি দেখে বুঝে নিন।</p>
         </div>
         <p className="absolute right-2 top-2 rounded bg-black/40 px-2 py-0.5 font-sans text-[10px] text-white/80">
           Photo: Frameofashik / Wikimedia Commons, CC BY-SA 4.0
         </p>
+        <div className="ms-blockprint absolute inset-x-0 bottom-0" aria-hidden="true" />
       </section>
 
       {serviceWorkerError && (
@@ -770,7 +772,7 @@ export default function FarmerPwaPage() {
       <div className="space-y-5">
         <div className="space-y-5">
           {/* Step 1 — feed */}
-          <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+          <section className="ms-kantha rounded-xl border border-slate-200 border-t-4 border-t-amber-400 bg-white p-4 sm:p-5">
             <StepHeading number="১" title="কী খাবার দেবেন?" hint="ছবিতে চাপ দিন" />
             <div className="mt-4 grid grid-cols-3 gap-3" role="radiogroup" aria-label="খাবারের ধরন">
               {FEED_TYPE_OPTIONS.map((option) => {
@@ -782,7 +784,7 @@ export default function FarmerPwaPage() {
                     role="radio"
                     aria-checked={selected}
                     onClick={() => handleSelectFeedType(option.id)}
-                    className={`group overflow-hidden rounded-lg border-2 text-left transition ${
+                    className={`ms-lift group overflow-hidden rounded-lg border-2 text-left transition ${
                       selected
                         ? "border-emerald-700 ring-4 ring-emerald-100"
                         : "border-slate-200 hover:border-emerald-400"
@@ -797,7 +799,7 @@ export default function FarmerPwaPage() {
                         className="object-cover transition group-hover:scale-105"
                       />
                       {selected && (
-                        <span className="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-emerald-700 text-white">
+                        <span className="ms-pop absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-emerald-700 text-white">
                           <Check className="h-4 w-4" />
                         </span>
                       )}
@@ -850,7 +852,8 @@ export default function FarmerPwaPage() {
           </section>
 
           {/* Step 2 — maize photo */}
-          <section className={`rounded-xl border border-slate-200 bg-white p-4 sm:p-5 ${photoFeed ? "" : "hidden"}`}>
+          <Reveal>
+          <section className={`rounded-xl border border-slate-200 border-t-4 border-t-emerald-600 bg-white p-4 sm:p-5 ms-kantha ${photoFeed ? "" : "hidden"}`}>
             <StepHeading number="২" title="ভুট্টার ছবি তুলুন" hint="এক মুঠো, সাদা কাগজে, দিনের আলোয়" />
             <input
               ref={fileInputRef}
@@ -960,10 +963,11 @@ export default function FarmerPwaPage() {
               </p>
             )}
           </section>
+          </Reveal>
 
           {/* Step 2 — oilcake / mixed questions */}
           {!photoFeed && (
-            <section className="space-y-6 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+            <section className="ms-kantha space-y-6 rounded-xl border border-slate-200 border-t-4 border-t-emerald-600 bg-white p-4 sm:p-5">
               <div>
                 <StepHeading number="২" title="কতদিন ধরে রাখা?" />
                 <div className="mt-4 grid grid-cols-3 gap-3" role="radiogroup" aria-label="কতদিন ধরে রাখা">
@@ -1057,7 +1061,7 @@ export default function FarmerPwaPage() {
         <div className="space-y-5">
           {/* Result */}
           {advisory ? (
-            <section className={`overflow-hidden rounded-xl border-2 ${tierCardStyle}`} aria-live="polite">
+            <section className={`ms-theme-default overflow-hidden rounded-xl border-2 ${tierCardStyle}`} aria-live="polite">
               <div className="flex items-center gap-4 p-5">
                 <span
                   className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-full ${tierBadgeStyle}`}
@@ -1146,7 +1150,21 @@ export default function FarmerPwaPage() {
       </div>
 
       {/* The coming week */}
-      <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+      <Reveal>
+      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <figure className="ms-zoom relative h-28 w-full overflow-hidden sm:h-36">
+          <NextImage
+            src="/images/char-cattle-river.jpg"
+            alt="নীল আকাশের নিচে নদীর চরে চরছে গরুর পাল"
+            fill
+            sizes="(min-width: 1024px) 1024px, 100vw"
+            className="object-cover object-[center_70%]"
+          />
+          <figcaption className="absolute bottom-1.5 right-2 rounded bg-black/40 px-2 py-0.5 font-sans text-[10px] text-white/85">
+            Photo: Water Alternatives Photos / Wikimedia Commons, CC0
+          </figcaption>
+        </figure>
+        <div className="p-4 sm:p-5">
         <StepHeading
           number={photoFeed ? "৩" : "৪"}
           title="সামনের ৭ দিন কী হবে?"
@@ -1220,10 +1238,13 @@ export default function FarmerPwaPage() {
             disabled={!riskReady}
           />
         </div>
+        </div>
       </section>
+      </Reveal>
 
       {/* Demo + technical details for judges */}
-      <details className="group rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+      <Reveal>
+      <details className="ms-kantha group rounded-xl border border-slate-200 border-t-4 border-t-emerald-600 bg-white p-4 sm:p-5">
         <summary className="flex min-h-[52px] cursor-pointer list-none items-center justify-between text-lg font-semibold text-ink [&::-webkit-details-marker]:hidden">
           নমুনা দেখুন ও প্রযুক্তিগত তথ্য
           <ChevronDown className="h-5 w-5 transition group-open:rotate-180" aria-hidden="true" />
@@ -1299,6 +1320,7 @@ export default function FarmerPwaPage() {
           </p>
         </div>
       </details>
+      </Reveal>
     </div>
   );
 }
