@@ -1,0 +1,38 @@
+# Render build: repository root is the Docker context, so the backend can bundle the
+# same YOLO model the Farmer PWA serves (used for passport kernel checks).
+FROM python:3.12-slim AS builder
+
+WORKDIR /build
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    libpq-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY backend/pyproject.toml ./
+RUN python -m pip install --upgrade pip \
+    && python -m pip wheel --no-cache-dir --wheel-dir /wheels .
+
+FROM python:3.12-slim AS runtime
+
+WORKDIR /app
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    VISION_MODEL_DIR=/app/models
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libpq5 \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=builder /wheels /wheels
+RUN python -m pip install --no-cache-dir /wheels/* && rm -rf /wheels
+
+COPY backend/alembic.ini ./
+COPY backend/alembic ./alembic
+COPY backend/app ./app
+COPY backend/render-start.sh ./render-start.sh
+COPY frontend/public/models ./models
+
+CMD ["sh", "/app/render-start.sh"]
