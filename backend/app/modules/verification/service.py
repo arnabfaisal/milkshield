@@ -28,6 +28,12 @@ from app.core.exceptions import (
 from app.db.seed_unions import ALL_FARMER_AREAS
 from app.modules.auth.schemas import AuthenticatedUser
 from app.modules.auth.service import require_tenant_union_access
+from app.modules.verification.kernel_inspector import (
+    MIN_KERNELS_FOR_PASSPORT,
+    KernelInspection,
+    KernelInspectorProtocol,
+    get_kernel_inspector,
+)
 from app.modules.verification.repository import (
     GENESIS_LEDGER_DIGEST,
     InMemoryVerificationRepository,
@@ -51,6 +57,19 @@ MAX_CAPTURE_AGE_SECONDS = 900  # 15 minutes
 MAX_FUTURE_SKEW_SECONDS = 300  # 5 minutes
 MAX_UNION_RADIUS_KM = 50.0
 MIN_IMAGE_DIMENSION_PX = 16
+_TIER_SEVERITY = {"GREEN": 0, "AMBER": 1, "RED": 2}
+
+
+def resolve_issued_tier(requested_tier: str, model_minimum_tier: str) -> str:
+    """Return the stricter of the operator's tier and the YOLO minimum tier.
+
+    ABSTAIN ("lab test required") is kept as the operator's explicit escalation.
+    """
+    if requested_tier == "ABSTAIN":
+        return "ABSTAIN"
+    if _TIER_SEVERITY[requested_tier] >= _TIER_SEVERITY[model_minimum_tier]:
+        return requested_tier
+    return model_minimum_tier
 
 _SEED_COORDS: dict[str, tuple[float, float]] = {
     u.union_id: (u.latitude, u.longitude) for u in ALL_FARMER_AREAS
@@ -287,9 +306,13 @@ class VerificationService:
         public_key_b64: str | None = None,
         environment: str | None = None,
         use_mock_services: bool | None = None,
+        kernel_inspector: KernelInspectorProtocol | None = None,
     ) -> None:
         self._repo: VerificationRepositoryProtocol = repository or get_verification_repository()
         self._weather = weather_service or get_weather_service()
+        self._kernel_inspector: KernelInspectorProtocol = (
+            kernel_inspector or get_kernel_inspector()
+        )
         self._signing_key, self._verify_key = _load_ed25519_keys(
             private_key_b64=private_key_b64,
             public_key_b64=public_key_b64,
@@ -463,13 +486,16 @@ class VerificationService:
                 error_code="ERR_PHASH_DUPLICATE",
             )
 
+        inspection = self._inspect_kernels(payload.image_b64)
+        issued_tier = resolve_issued_tier(payload.verdict_tier, inspection.minimum_tier)
+
         prev_digest = await self._repo.get_latest_ledger_digest()
         payload_dict = _build_canonical_payload_dict(
             lot_id=payload.lot_id,
             union_id=payload.union_id,
             feed_mill_id=payload.feed_mill_id,
-            verdict_tier=payload.verdict_tier,
-            damage_pct=payload.damage_pct,
+            verdict_tier=issued_tier,
+            damage_pct=inspection.damage_pct,
             phash_hex=phash_hex,
             latitude=union_lat,
             longitude=union_lon,
@@ -490,8 +516,8 @@ class VerificationService:
             latitude=union_lat,
             longitude=union_lon,
             phash_hex=phash_hex,
-            verdict_tier=payload.verdict_tier,
-            damage_pct=payload.damage_pct,
+            verdict_tier=issued_tier,
+            damage_pct=inspection.damage_pct,
             attestation_mode="live_camera",
             captured_at_utc=payload.captured_at_utc,
             canonical_payload_json=canonical,
@@ -504,7 +530,15 @@ class VerificationService:
             lot_id=payload.lot_id,
             event_type="PASS",
             hamming_distance=None,
-            detail="Live-camera attestation, pHash uniqueness, and Ed25519 signature verified.",
+            detail=(
+                "Live-camera attestation, pHash uniqueness, and Ed25519 signature verified. "
+                + inspection.summary()
+                + (
+                    f" Operator tier {payload.verdict_tier} raised to {issued_tier}."
+                    if issued_tier != payload.verdict_tier
+                    else ""
+                )
+            ),
             created_at_utc=effective_now,
         )
         persisted = await self._repo.create_passport(persistence_input, initial_audit)
@@ -522,7 +556,29 @@ class VerificationService:
             prev_ledger_digest_sha256=persisted.prev_ledger_digest_sha256,
             issued_at_utc=persisted.issued_at_utc,
             qr_verify_url=f"/verify/{persisted.lot_id}",
+            requested_tier=payload.verdict_tier,
+            kernel_count=inspection.kernel_count,
+            unhealthy_kernel_count=inspection.unhealthy_count,
+            model_minimum_tier=inspection.minimum_tier,
+            vision_model_version=inspection.model_version,
         )
+
+    def _inspect_kernels(self, image_b64: str) -> KernelInspection:
+        inspection = self._kernel_inspector.inspect(image_b64)
+        if inspection.kernel_count == 0:
+            raise MilkShieldDomainError(
+                "No maize kernels were detected in the tray photo. Photograph a handful "
+                "of kernels from this lot on a plain background.",
+                error_code="ERR_NO_KERNELS_DETECTED",
+            )
+        if inspection.kernel_count < MIN_KERNELS_FOR_PASSPORT:
+            raise MilkShieldDomainError(
+                f"Only {inspection.kernel_count} kernel(s) detected; a lot passport needs at "
+                f"least {MIN_KERNELS_FOR_PASSPORT} for a representative damage estimate. "
+                "Spread a handful of kernels in the photo.",
+                error_code="ERR_TOO_FEW_KERNELS",
+            )
+        return inspection
 
     async def verify_lot_passport(self, lot_id: str) -> PassportVerifyResponse:
         """Public QR verification validating canonical payload digest and Ed25519 signature."""

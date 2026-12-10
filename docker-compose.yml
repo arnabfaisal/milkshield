@@ -34,6 +34,10 @@ services:
       MILKSHIELD_ED25519_PRIVATE_KEY_B64: ${MILKSHIELD_ED25519_PRIVATE_KEY_B64:-}
       MILKSHIELD_ED25519_PUBLIC_KEY_B64: ${MILKSHIELD_ED25519_PUBLIC_KEY_B64:-}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+      VISION_MODEL_DIR: /app/models
+    volumes:
+      # Same YOLO model + manifest the Farmer PWA serves; used for passport kernel checks.
+      - ./frontend/public/models:/app/models:ro
     ports:
       - "8000:8000"
     depends_on:

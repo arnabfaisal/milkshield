@@ -146,6 +146,29 @@ export default function PassportProofCard({
         </span>
       </header>
 
+      {passport.verdict_tier != null && (
+        <div
+          className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3 ${TIER_STYLES[passport.verdict_tier]}`}
+        >
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-wider">
+              Signed lot risk tier
+            </p>
+            <p className="text-lg font-extrabold">{passport.verdict_tier}</p>
+          </div>
+          {passport.damage_pct != null && (
+            <div className="text-right">
+              <p className="text-[10px] font-bold uppercase tracking-wider">
+                Damaged kernels
+              </p>
+              <p className="text-lg font-extrabold">
+                {passport.damage_pct.toFixed(1)}%
+              </p>
+            </div>
+          )}
+        </div>
+      )}
+
       {passport.status !== "VALID" && !tamperDetected && !phashBlocked && (
         <div
           role="alert"
@@ -248,3 +271,10 @@ function ProofBadge({
     </div>
   );
 }
+
+const TIER_STYLES: Record<string, string> = {
+  GREEN: "border-emerald-300 bg-emerald-50 text-emerald-950",
+  AMBER: "border-amber-300 bg-amber-50 text-amber-950",
+  RED: "border-red-300 bg-red-50 text-red-950",
+  ABSTAIN: "border-slate-300 bg-slate-50 text-slate-800",
+};

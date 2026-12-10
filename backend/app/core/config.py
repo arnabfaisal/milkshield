@@ -46,6 +46,9 @@ class Settings(BaseSettings):
 
     ed25519_private_key_b64: str = Field(default="", alias="MILKSHIELD_ED25519_PRIVATE_KEY_B64")
     ed25519_public_key_b64: str = Field(default="", alias="MILKSHIELD_ED25519_PUBLIC_KEY_B64")
+    # Directory holding the served YOLO model + manifest.json (shared with the Farmer PWA).
+    # Empty = <repo>/frontend/public/models when running from a source checkout.
+    vision_model_dir: str = Field(default="", alias="VISION_MODEL_DIR")
 
     open_meteo_archive_url: str = Field(
         default="https://archive-api.open-meteo.com/v1/archive",

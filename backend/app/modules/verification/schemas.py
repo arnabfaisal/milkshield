@@ -24,8 +24,10 @@ class PassportIssueRequest(BaseModel):
     lot_id: str = Field(min_length=4, max_length=64)
     union_id: str = Field(min_length=1, max_length=64)
     feed_mill_id: str = Field(min_length=2, max_length=64)
+    # Operator's tier; the issued tier is never more lenient than the YOLO kernel check.
     verdict_tier: AdvisoryTier
-    damage_pct: float = Field(ge=0.0, le=100.0)
+    # Deprecated and ignored: the damaged-kernel share is measured by the YOLO kernel check.
+    damage_pct: float | None = Field(default=None, ge=0.0, le=100.0)
     attestation_mode: AttestationMode = "live_camera"
     image_b64: str = Field(min_length=8, max_length=5_000_000)
     captured_at_utc: datetime | None = None
@@ -62,6 +64,11 @@ class LotPassportResponse(BaseModel):
     prev_ledger_digest_sha256: str
     issued_at_utc: datetime
     qr_verify_url: str
+    requested_tier: AdvisoryTier | None = None
+    kernel_count: int | None = None
+    unhealthy_kernel_count: int | None = None
+    model_minimum_tier: AdvisoryTier | None = None
+    vision_model_version: str | None = None
 
 
 class AuditLogItem(BaseModel):

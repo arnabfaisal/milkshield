@@ -44,6 +44,11 @@ class DomainRateLimitError(MilkShieldDomainError):
     error_code = "ERR_RATE_LIMITED"
 
 
+class DomainServiceUnavailableError(MilkShieldDomainError):
+    status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+    error_code = "ERR_SERVICE_UNAVAILABLE"
+
+
 def register_exception_handlers(app: FastAPI) -> None:
     """Register structured JSON exception handlers on the FastAPI application."""
 

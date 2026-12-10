@@ -388,7 +388,8 @@ export const PassportIssueRequestSchema = z
     union_id: z.string().min(1).max(64),
     feed_mill_id: z.string().min(2).max(64),
     verdict_tier: AdvisoryTierSchema,
-    damage_pct: z.number().min(0).max(100),
+    /** Deprecated and ignored by the server: damage is measured by the YOLO kernel check. */
+    damage_pct: z.number().min(0).max(100).optional(),
     attestation_mode: z.literal("live_camera"),
     image_b64: z.string().min(8).max(5_000_000),
     captured_at_utc: z.string().datetime({ offset: true }).nullable().optional(),
@@ -417,5 +418,10 @@ export const LotPassportResponseSchema = z.object({
   prev_ledger_digest_sha256: z.string().length(64),
   issued_at_utc: z.string().datetime({ offset: true }),
   qr_verify_url: z.string().min(1),
+  requested_tier: AdvisoryTierSchema.nullable().optional(),
+  kernel_count: z.number().int().min(0).nullable().optional(),
+  unhealthy_kernel_count: z.number().int().min(0).nullable().optional(),
+  model_minimum_tier: AdvisoryTierSchema.nullable().optional(),
+  vision_model_version: z.string().nullable().optional(),
 });
 export type LotPassportResponse = z.infer<typeof LotPassportResponseSchema>;

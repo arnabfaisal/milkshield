@@ -22,6 +22,7 @@ from app.modules.dashboard.service import DashboardService, get_dashboard_servic
 from app.modules.kinetics.service import get_kinetics_service
 from app.modules.scans.repository import InMemoryScanRepository
 from app.modules.scans.service import ScanService, get_scan_service
+from app.modules.verification.kernel_inspector import KernelInspection
 from app.modules.verification.repository import InMemoryVerificationRepository
 from app.modules.verification.service import VerificationService, get_verification_service
 from app.modules.weather.schemas import HourlyClimatePoint, UnionWeatherSeries
@@ -166,3 +167,21 @@ def farmer_headers() -> dict[str, str]:
 @pytest.fixture()
 def admin_headers() -> dict[str, str]:
     return _make_bearer_header("admin", get_auth_service())
+
+
+class _AllHealthyKernelInspector:
+    """Default test stand-in for the ONNX YOLO kernel check: 20 healthy kernels."""
+
+    def inspect(self, image_b64: str) -> KernelInspection:
+        return KernelInspection(
+            kernel_count=20, unhealthy_count=0, damage_pct=0.0, model_version="test-yolo"
+        )
+
+
+@pytest.fixture(autouse=True)
+def _stub_default_kernel_inspector(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Synthetic test trays contain no real kernels; tests opt into the real model explicitly."""
+    monkeypatch.setattr(
+        "app.modules.verification.service.get_kernel_inspector",
+        lambda: _AllHealthyKernelInspector(),
+    )

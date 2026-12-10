@@ -23,6 +23,7 @@ from sqlalchemy.exc import OperationalError
 from app.core.config import get_settings
 from app.db.seed_unions import BANGLADESH_DAIRY_UNIONS
 from app.main import create_app
+from app.modules.verification.kernel_inspector import KernelInspection
 from app.modules.verification.models import LotPassport, SecurityAuditLog
 from app.modules.verification.repository import (
     GENESIS_LEDGER_DIGEST,
@@ -50,6 +51,23 @@ _CENTROID_BY_UNION = {
     )
     for u in BANGLADESH_DAIRY_UNIONS
 }
+
+
+class _FakeKernelInspector:
+    """Deterministic stand-in for the ONNX YOLO kernel check (synthetic test images)."""
+
+    def __init__(self, kernel_count: int = 20, unhealthy_count: int = 0) -> None:
+        self.kernel_count = kernel_count
+        self.unhealthy_count = unhealthy_count
+
+    def inspect(self, image_b64: str) -> KernelInspection:
+        pct = round(self.unhealthy_count / self.kernel_count * 100, 1) if self.kernel_count else 0.0
+        return KernelInspection(
+            kernel_count=self.kernel_count,
+            unhealthy_count=self.unhealthy_count,
+            damage_pct=pct,
+            model_version="test-yolo",
+        )
 
 
 class _WeatherCoordsStub:
@@ -99,6 +117,7 @@ def wired_verification_client(
         private_key_b64=priv_b64,
         public_key_b64=pub_b64,
         environment="test",
+        kernel_inspector=_FakeKernelInspector(),
     )
     app = create_app()
     app.dependency_overrides[get_verification_repository] = lambda: repo

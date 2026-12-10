@@ -55,7 +55,6 @@ export default function PassportIssueForm({
   const [unionId, setUnionId] = useState("");
   const [feedMillId, setFeedMillId] = useState("");
   const [tier, setTier] = useState<PassportTier>("AMBER");
-  const [damagePct, setDamagePct] = useState("");
   const [capturedFrame, setCapturedFrame] =
     useState<CapturedCameraFrame | null>(null);
   const [state, setState] = useState<IssueState>("idle");
@@ -126,7 +125,6 @@ export default function PassportIssueForm({
         union_id: unionId,
         feed_mill_id: feedMillId.trim(),
         verdict_tier: tier,
-        damage_pct: Number(damagePct),
         attestation_mode: "live_camera",
         image_b64: capturedFrame.imageB64,
         captured_at_utc: capturedFrame.capturedAtUtc,
@@ -152,7 +150,7 @@ export default function PassportIssueForm({
       setState(navigator.onLine ? "error" : "offline");
       setMessage(
         error instanceof ApiRequestError && error.errorCode
-          ? `${error.errorCode}: ${error.message}`
+          ? describeIssueError(error.errorCode, error.message)
           : error instanceof Error
             ? error.message
             : "The passport could not be issued."
@@ -255,7 +253,7 @@ export default function PassportIssueForm({
             </select>
           </label>
           <label className="space-y-1 text-xs font-semibold text-slate-700">
-            Recorded risk tier
+            Operator risk tier (the AI kernel check can raise it, never lower it)
             <select
               className="min-h-[52px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"
               disabled={isMockMode || !canIssue || state === "loading"}
@@ -271,20 +269,7 @@ export default function PassportIssueForm({
               <option value="ABSTAIN">ABSTAIN · Test required</option>
             </select>
           </label>
-          <label className="space-y-1 text-xs font-semibold text-slate-700 sm:col-span-2">
-            Observed kernel damage (%)
-            <input
-              className="min-h-[52px] w-full rounded-xl border border-slate-300 px-3 font-mono text-sm tabular-nums"
-              disabled={isMockMode || !canIssue || state === "loading"}
-              max="100"
-              min="0"
-              onChange={(event) => setDamagePct(event.target.value)}
-              required
-              step="0.1"
-              type="number"
-              value={damagePct}
-            />
-          </label>
+          
         </div>
 
         <LiveCameraCapture
@@ -293,7 +278,8 @@ export default function PassportIssueForm({
           onRetake={() => setCapturedFrame(null)}
         />
         <p className="text-[11px] leading-relaxed text-slate-500">
-          Risk tier and damage are recorded observations, not a toxin measurement. Confirm concerns with accredited testing.
+          The kernel damage share is measured by the YOLO model from this photo, so photograph a
+          handful (5+) of kernels from the lot on a plain background. Risk tier and damage are recorded observations, not a toxin measurement. Confirm concerns with accredited testing.
         </p>
 
         {(state === "error" || state === "offline") && (
@@ -347,6 +333,22 @@ export default function PassportIssueForm({
           >
             Open public verification
           </a>
+          {issuedPassport.kernel_count != null && (
+            <p className="mt-2 rounded-lg border border-emerald-300 bg-white p-2 text-sm">
+              <span className="font-bold">AI kernel check:</span>{" "}
+              {issuedPassport.kernel_count} kernels,{" "}
+              {issuedPassport.unhealthy_kernel_count ?? 0} unhealthy (
+              {issuedPassport.damage_pct.toFixed(1)}% damaged) · issued tier{" "}
+              <span className="font-bold">{issuedPassport.verdict_tier}</span>
+              {issuedPassport.requested_tier != null &&
+                issuedPassport.requested_tier !== issuedPassport.verdict_tier && (
+                  <span className="mt-1 block font-bold text-amber-800">
+                    Your tier {issuedPassport.requested_tier} was raised to{" "}
+                    {issuedPassport.verdict_tier} because of the detected damage.
+                  </span>
+                )}
+            </p>
+          )}
           <p className="mt-1 break-all font-mono text-[11px]">
             Ed25519 · pHash {issuedPassport.phash_hex} · SHA-256{" "}
             {issuedPassport.ledger_digest_sha256}
@@ -355,4 +357,17 @@ export default function PassportIssueForm({
       )}
     </section>
   );
+}
+
+function describeIssueError(errorCode: string, message: string): string {
+  switch (errorCode) {
+    case "ERR_NO_KERNELS_DETECTED":
+      return "No maize kernels found in this photo. The AI kernel check needs a photo of kernels from this lot, not another object.";
+    case "ERR_TOO_FEW_KERNELS":
+      return `${message}`;
+    case "ERR_PHASH_DUPLICATE":
+      return `This photo was already used for another lot. ${message}`;
+    default:
+      return `${errorCode}: ${message}`;
+  }
 }
