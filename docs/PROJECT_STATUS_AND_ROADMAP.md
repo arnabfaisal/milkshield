@@ -1,9 +1,11 @@
 # MilkShield — Project Status & Engineering Handover
 
-**Handover snapshot:** 2026-11-28
+**Handover snapshot:** 2026-12-10 (first snapshot 2026-11-28)
 
-**Overall status:** Core application modules and automated checks are implemented;
-calibrated vision assets and production integrations/hardware validation remain
+**Overall status:** Core application modules, a trained YOLOv11n maize model and
+automated checks are in place, and the farmer → API → PostGIS → dashboard loop
+has been verified on the Docker stack. Field validation (yellow maize, physical
+Android phones), human-recorded Bangla audio and production integrations remain
 open. This is a development/release-candidate handover, not a production safety
 certification.
 
@@ -29,7 +31,22 @@ MilkShield has progressed from a scaffold to an integrated software prototype:
    `/verify/[lotId]`, and `/login`; explicit request/network states; offline
    support; responsive controls; authenticated navigation; and Google OAuth
    support for already-registered institutional accounts.
-6. **Persistence wiring and testing:** PostgreSQL/PostGIS repositories and
+6. **Trained vision model (2026-11-28):** YOLOv11n on the White Maize Kernels
+   dataset, two classes (`healthy`/`unhealthy`); ONNX FP32 served (held-out
+   mAP50 0.954, recall 0.900). See [ml/vision/README.md](../ml/vision/README.md).
+7. **Farmer app updates (2026-12-01 to 12-09):** single-kernel GREEN scans routed
+   to AMBER; feed-type selector (maize photo check, oilcake/mixed picture
+   questions, never GREEN without a photo); Bangla picture-first screens; all 64
+   districts plus the six dairy-belt unions; "আপনি কে?" start page; interim
+   text-to-speech Bangla clips of the fixed scripts.
+8. **Alert gateway adapter (2026-12-01):** dashboard alerts go through an
+   `AlertDeliveryGateway` interface (deterministic default) that records provider,
+   request ID, status and attempts.
+9. **Passport hardening (2026-12-10):** a reused photo no longer marks the
+   original lot as blocked; issuance runs the YOLO model on the server, rejects
+   photos without (enough) kernels, measures the damaged-kernel share, and never
+   issues a tier more lenient than the model's.
+10. **Persistence wiring and testing:** PostgreSQL/PostGIS repositories and
    migrations are implemented. The test harness uses fast in-memory adapters for
    external dependencies while keeping real password/JWT behavior active. The
    initial migration sets `alembic_version.version_num` to `String(128)`, so the
@@ -66,31 +83,30 @@ in [docs/ARCHITECTURE.md](./ARCHITECTURE.md).
 - Durable behavior requires `USE_MOCK_SERVICES=false`, a reachable PostGIS
   database, migrations applied, and valid signing configuration where passport
   issuance is used.
-- **Verification boundary:** repository and migration code exists, but do not
-  infer a durable end-to-end write/read test from the fast in-memory pytest suite
-  or mock-mode API smoke results. The release-candidate record notes that Docker
-  boot and persistent writes were not verified in the environment where Docker
-  socket access was denied. A separate live health check during the documentation
-  pass reported `mock_services=false`, `database=connected`, and frontend
-  `mockMode=false`; this proves health probes only, not a durable write/read
-  cycle. Docker container state could not be independently inspected because
-  access to `/var/run/docker.sock` was denied.
+- **Verified on the Docker stack** (`mock_services=false`, real PostGIS): a farmer
+  scan persisted to `feed_scans` and appeared on the processor dashboard
+  (2026-11-28, again for a district scan on 2026-12-09), and lot passports were
+  issued, verified and replay-blocked through the API (2026-12-10). The fast
+  pytest suite itself uses in-memory adapters.
 
 ### Farmer PWA
 
 - Mobile image capture, blur/brightness checks, local ONNX Runtime Web
   initialization, What-If storage controls, fixed advisory selection, and
   IndexedDB scan queue/sync code are implemented.
-- Poor-quality images, missing weather, and an uncalibrated model abstain; the
-  interface does not convert them to a GREEN result.
+- Poor-quality images, photos with no detected kernel and missing weather
+  abstain; a single-kernel GREEN becomes AMBER. The interface never converts an
+  abstention to GREEN.
+- Oilcake and mixed feed have no photo model; they use storage-time and
+  visible-damage picture questions and are never GREEN.
 - Scan sync targets `POST /api/v1/scans` and `POST /api/v1/scans/sync` using
   anonymous `device_client_id` plus `union_id`. Photos are not sent by default.
 - The UI uses deterministic fixed scripts and audio paths with a Web Audio chime
   fallback; it makes no generative LLM calls.
-- The documented browser checks covered the 390x844 and 1280x800 layouts,
-  service-worker/offline behavior, local inference setup, and expected
-  abstention. A real calibrated prediction and physical-phone offline-to-online
-  sync cycle remain unverified.
+- Browser checks covered the 390x844 and 1366x860 layouts, GREEN and RED
+  predictions on held-out dataset photos, an offline scan from the service-worker
+  cache, and scan sync to PostGIS. A physical-phone camera and offline-to-online
+  cycle, and photos of Bangladeshi yellow maize, remain unverified.
 
 ### Processor dashboard
 
@@ -108,8 +124,19 @@ in [docs/ARCHITECTURE.md](./ARCHITECTURE.md).
 
 - Passport issuance requires an authenticated eligible role and live-camera
   attestation; the client issuance flow does not offer a gallery-upload path.
-- Public lookup shows signature, digest, and pHash/attestation information.
-  Tampered payloads and invalid signatures have explicit integrity alerts.
+- The server runs the YOLO model on the issuance photo: no kernels → `400
+  ERR_NO_KERNELS_DETECTED`, fewer than 5 → `400 ERR_TOO_FEW_KERNELS`. The signed
+  damage share comes from the model; the minimum tier is < 5 % GREEN, 5–20 %
+  AMBER, ≥ 20 % RED (provisional, pending food-safety review) and the operator
+  can only make it stricter. The audit log records kernel counts and any raised
+  tier.
+- Public lookup shows the signed risk tier and damage share, signature, digest,
+  and pHash/attestation information. Tampered payloads and invalid signatures
+  have explicit integrity alerts. A photo-replay attempt is shown on the original
+  lot as an amber note; the original stays `VALID`.
+- Limit: the check proves a fresh photo of real kernels was taken, not that the
+  photographed kernels came from the shipped lot. Buyer sampling and lab tests
+  remain necessary.
 - Tests and mock-mode smoke checks exercise valid Ed25519 verification, digest
   checks, tamper rejection, and duplicate pHash rejection. A mock signature or
   fixture is labeled as such and must not be presented as a real cryptographic
@@ -117,47 +144,38 @@ in [docs/ARCHITECTURE.md](./ARCHITECTURE.md).
 
 ### Automated verification gates
 
-The latest recorded auth-extension run reports:
+Run on 2026-12-10:
 
-| Gate | Recorded result |
+| Gate | Result |
 |---|---|
-| `./.venv/bin/pytest backend/tests -v` | 84 passed in 12.27s |
-| `./.venv/bin/ruff check backend` | Passed |
-| `./.venv/bin/pytest ml/vision/tests -v` | 3 passed (recorded in release verification) |
-| `./.venv/bin/ruff check backend ml/vision` | Passed (recorded in release verification) |
-| `npm --prefix frontend run typecheck` | Passed |
-| `npm --prefix frontend test` | 21 passed across 5 files |
-| `npm --prefix frontend run build` | Passed; all 9 routes generated |
-| `docker compose config --quiet` | Passed |
+| `pytest backend/tests` | 104 passed |
+| `pytest ml/vision/tests` | 4 passed |
+| `ruff check backend ml/vision` | Passed |
+| `npx tsc --noEmit` (frontend) | Passed |
+| `npx vitest run` (frontend) | 43 passed across 10 files |
+| `docker compose up -d --build` | Frontend and backend images built; stack healthy |
 
-These are historical results from the recorded environment, not a claim that the
-commands were rerun as part of this document update. Earlier release-candidate
-smoke requests returned successful HTTP responses while mock adapters were
-enabled; they did **not** establish durable database writes or carrier delivery.
+Passing tests do not establish carrier delivery, field accuracy or production
+readiness.
 
 ## Known limitations and outstanding work
 
-1. **Vision model is an uncalibrated fixture.** The bundled
-   `frontend/public/models/yolov11n_maize_int8.onnx` is a small runnable Phase 1
-   fixture, and `frontend/public/models/manifest.json` explicitly says
-   `calibrated: false`. It is not trained/calibrated field evidence. The farmer
-   flow abstains on its output, so scans must not be treated as real positive
-   predictions or synced as calibrated results. The supplied model does not
-   expose gradients; the current activation preview is not gradient-based
-   Grad-CAM.
-2. **Bangla audio assets are synthetic.** The five `.ogg` files are deterministic
-   generated tones produced by `ml/vision/generate_audio_fixtures.py`, not
-   human-recorded Bangla voice guidance. The player attempts the bundled clip
-   and falls back to a deterministic Web Audio chime. Fixed script text remains
-   human-authored; no browser speech generation or LLM-generated advice is
-   required.
+1. **Model trained on white maize only.** The dataset is white maize on a plain
+   background, mostly one kernel per photo. Accuracy on Bangladeshi yellow maize
+   and field photos is unmeasured; yellow colour may be read as damage. About 10 %
+   of unhealthy kernels are missed on the test split (recall 0.900). The
+   activation preview is not gradient-based Grad-CAM.
+2. **Bangla audio is interim text-to-speech.** The clips are TTS
+   (`ml/vision/generate_bangla_tts.py`) of the fixed, human-authored scripts, not
+   human recordings approved by food-safety reviewers. A Web Audio chime is the
+   fallback.
 3. **Google sign-in needs deployment configuration.** The current environment
    leaves `GOOGLE_CLIENT_ID` and `NEXT_PUBLIC_GOOGLE_CLIENT_ID` blank. The login
    screen therefore shows a configuration hint and disables the button. A
    live Google-issued token exchange has not been verified.
-4. **External alert delivery is not integrated.** Alert requests resolve fixed
-   Bangla scripts and write audit records to `alert_dispatches`; there is no
-   live SMS, WhatsApp, or IVR carrier gateway connected.
+4. **External alert delivery is not integrated.** Alerts resolve fixed Bangla
+   scripts and go through the `AlertDeliveryGateway` interface, whose default is
+   a deterministic adapter; no live SMS, WhatsApp or IVR carrier is connected.
 5. **Physical-device workflow is pending.** Camera behavior and a real offline
    queue-to-online-sync cycle have not been verified on physical Android
    hardware.
@@ -168,31 +186,37 @@ enabled; they did **not** establish durable database writes or carrier delivery.
 7. **Dashboard history is limited.** Charts represent current snapshots and
    comparisons; historical trend storage/querying is not implemented as a
    verified capability.
+8. **Passport thresholds are provisional.** The 5 % / 20 % damage cut-offs and
+   the 5-kernel minimum are engineering choices aligned with the demo presets,
+   not food-safety-reviewed values.
+9. **Oilcake/mixed-feed checks are not synced** to the processor dashboard, and
+   their 10 % damage proxy is an assumption.
 
 ## Prioritized roadmap for teammates
 
-### P0 — Train, calibrate, and validate vision weights
+### Done — Train and validate vision weights (2026-11-28)
 
-- Implement the Phase 2 training/export workflow described in
-  [ml/vision/README.md](../ml/vision/README.md), using the documented dataset
-  provenance and license.
-- Add reproducible evaluation, held-out data, INT8-vs-reference metrics,
-  calibration/threshold documentation, and safety review before replacing
-  `ml/vision/weights/` and
-  `frontend/public/models/yolov11n_maize_int8.onnx`.
-- Update `frontend/public/models/manifest.json` only when real model version,
-  calibration state, labels, and validated thresholds are known. Preserve
-  abstention for out-of-distribution, low-confidence, blurry, dark, and
-  overexposed inputs. Validate whether a gradient/saliency-capable export is
-  feasible before describing any overlay as Grad-CAM.
+Trained, evaluated on a held-out split and served; see
+[ml/vision/README.md](../ml/vision/README.md) and
+[DEV_RECORD](./DEV_RECORD.md).
+
+### P0 — Validate the model on Bangladeshi yellow maize
+
+- Photograph healthy and damaged yellow maize from local markets/farms under the
+  farmer-app guidance (plain paper, daylight, 5+ kernels) and measure detection
+  and healthy/unhealthy accuracy in the Farmer PWA.
+- If accuracy drops, label a local set and fine-tune from the current weights
+  with the existing notebook; keep the held-out evaluation and the FP32-vs-INT8
+  recall check before replacing `frontend/public/models/`.
+- Have food-safety reviewers confirm the passport damage thresholds.
 
 ### P1 — Record and review Bangla voice prompts
 
-- Record all five fixed advisory clips corresponding to
+- Record all six fixed advisory clips (including `red_feed_01`) corresponding to
   `frontend/public/audio/bn/` filenames and the script registry in
   `backend/app/modules/advisory/`.
 - Have Bangla-speaking food-safety reviewers approve the wording, pronunciation,
-  urgency, and audio quality. Replace the generated tones without changing
+  urgency, and audio quality. Replace the interim TTS clips without changing
   advisory selection logic.
 - Test playback, download size, offline precache, and chime fallback on
   low-cost Android browsers.
@@ -206,7 +230,6 @@ enabled; they did **not** establish durable database writes or carrier delivery.
   duplicate/idempotent sync, and server rejection/error recovery.
 - Verify API/database records contain only anonymous device and union-scoped
   scan data by default; confirm no raw photo transfer without opt-in.
-- Do not use the uncalibrated fixture as evidence of predictive performance.
 
 ### P2 — Integrate real alert delivery
 

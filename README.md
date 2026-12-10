@@ -9,14 +9,22 @@ device.
 
 ## What the product contains
 
-- **Farmer PWA (`/farmer`)** — a mobile-first Next.js Progressive Web App. It
-  captures feed images, gates poor-quality images, runs ONNX Runtime Web locally,
-  calculates deterministic risk projections, plays fixed advisory audio, and
-  queues anonymous scans in IndexedDB for sync when connectivity returns.
+- **Start page (`/`)** — "আপনি কে?": farmers open the app with no login; dairy
+  companies and feed mills sign in and are routed to `/dashboard` or `/verify`.
+  The project overview for judges is at `/about`.
+- **Farmer PWA (`/farmer`)** — a Bangla-first, mobile-first Next.js Progressive
+  Web App. The farmer picks the feed (maize, oilcake, mixed feed) and their area
+  (64 districts plus six dairy-belt unions). For maize it photographs the kernels,
+  gates poor-quality images, and runs the trained YOLOv11n model locally with ONNX
+  Runtime Web; oilcake and mixed feed use storage-time and visible-damage picture
+  questions instead. It calculates deterministic risk projections from live
+  weather, plays fixed Bangla advisory audio, and queues anonymous scans in
+  IndexedDB for sync when connectivity returns.
 - **Processor and feed-mill web app (`/dashboard`, `/verify`)** — a
   JWT-protected dashboard with village-level aggregates, maps, testing priorities,
   lab-result recalibration, and fixed-script warning audit records. Public passport
-  lookup and authenticated passport issuance are also available.
+  lookup and authenticated passport issuance are also available (see
+  [Lot passports](#lot-passports-verify) below).
 - **FastAPI backend** — typed REST contracts, authentication/RBAC, weather and
   kinetics services, scan sync, dashboard operations, and signed passport
   verification.
@@ -24,16 +32,56 @@ device.
   dashboard audit records, and lot passports. Spatial data is stored/queried at
   village or union level so smallholder identity is not exposed to dashboard
   users.
-- **Edge vision and trust components** — a bundled YOLOv11n-shaped INT8 ONNX
-  artifact for local pipeline testing, plus Ed25519 passport signatures and
-  perceptual-hash (pHash) duplicate-image detection.
+- **Vision and trust components** — a trained YOLOv11n maize-kernel detector
+  (ONNX FP32, served to the browser and used by the backend for passports), plus
+  Ed25519 passport signatures and perceptual-hash (pHash) duplicate-image
+  detection.
 
-> **Current model/audio status:** the checked-in ONNX file is an untrained,
-> uncalibrated fixture and the five `.ogg` files are generated tone fixtures, not
-> human-recorded Bangla speech. The farmer flow abstains rather than treating the
-> fixture as a calibrated positive prediction. Replace these assets only after the
-> training, safety, and accessibility checks described in
-> [the project handover](docs/PROJECT_STATUS_AND_ROADMAP.md).
+## Vision model
+
+YOLOv11n trained on the White Maize Kernels dataset (Kiwoli et al. 2026,
+[doi:10.7910/DVN/IWAUTS](https://doi.org/10.7910/DVN/IWAUTS)): 5,143 phone photos,
+two classes (`healthy`, `unhealthy`). Results on the held-out test split
+(515 images, 1,254 kernels), from
+[ml/vision/reports/metrics.json](ml/vision/reports/metrics.json):
+
+| Model | mAP50 | mAP50-95 | Precision | Recall |
+|---|---|---|---|---|
+| ONNX FP32 (**served**) | 0.954 | 0.903 | 0.897 | 0.900 |
+| ONNX INT8 (not served) | 0.939 | 0.853 | 0.816 | 0.862 |
+
+INT8 loses about 4 points of recall, and a missed unhealthy kernel is the unsafe
+error, so the app serves the FP32 model (`frontend/public/models/`, 10 MB). The
+training notebook and details are in [ml/vision/README.md](ml/vision/README.md).
+
+> **Current model/audio status:** the model is trained on **white** maize photographed
+> on a plain background; accuracy on Bangladeshi yellow maize and field photos has
+> not been measured. The Bangla advisory clips are text-to-speech of the fixed,
+> human-authored scripts — an interim until human recordings are reviewed. See
+> [the project status](docs/PROJECT_STATUS_AND_ROADMAP.md) for open items.
+
+## Lot passports (`/verify`)
+
+A feed mill issues a signed passport for each feed lot; anyone can check it by
+lot ID or QR link without signing in. Issuance requires a feed-mill, processor
+or admin account and a **live-camera** photo of kernels from the lot (gallery
+uploads are rejected). The server then:
+
+1. **Rejects reused photos** — a 64-bit pHash within Hamming distance 5 of an
+   earlier lot's photo returns `409 ERR_PHASH_DUPLICATE`. The attempt is logged
+   on the earlier lot, which stays `VALID`.
+2. **Checks the photo with the YOLO model** — no kernels returns
+   `400 ERR_NO_KERNELS_DETECTED`, fewer than 5 returns `400 ERR_TOO_FEW_KERNELS`.
+   The damaged-kernel share is measured by the model, not typed by the operator.
+3. **Sets the risk tier** — the minimum tier follows the measured damage
+   (< 5 % GREEN, 5–20 % AMBER, ≥ 20 % RED; provisional thresholds pending
+   food-safety review). The operator may choose a stricter tier, never a more
+   lenient one.
+4. **Signs the record** with Ed25519 and chains it into a SHA-256 ledger. Any
+   later change to the tier, damage or photo hash shows as `INVALID_SIGNATURE`.
+
+A passport is evidence about a photographed sample, not a laboratory
+measurement of the whole lot; buyers should still sample and test.
 
 ## Architecture and request flow
 
@@ -70,19 +118,21 @@ user explicitly opts in.
 │   │   ├── core/                 # settings, database, error handling
 │   │   ├── db/                   # model registration and demo seeds
 │   │   └── modules/              # auth, weather, kinetics, advisory, scans,
-│   │                             # dashboard, verification
+│   │                             # dashboard, verification (incl. YOLO kernel check)
 │   ├── alembic/versions/         # migrations 0001 through 0005
 │   └── tests/                    # API, service, privacy, and RBAC tests
 ├── frontend/
-│   ├── src/app/                  # /farmer, /dashboard, /login, /verify
+│   ├── src/app/                  # /, /farmer, /about, /dashboard, /login, /verify
 │   ├── src/components/           # farmer, processor, auth, passport UI
 │   ├── src/lib/                  # API, offline queue, vision, audio, kinetics
-│   ├── public/                   # ONNX model, audio, GeoJSON, service worker
+│   ├── public/                   # ONNX model + manifest, Bangla audio, GeoJSON, photos, SW
 │   └── tests/unit/               # Vitest contracts and UI/service tests
 ├── ml/vision/
-│   ├── weights/                  # Phase 1 ONNX fixture
+│   ├── train_export_colab.ipynb  # training + ONNX export notebook
+│   ├── weights/                  # trained FP32 (served) and INT8 ONNX
+│   ├── reports/                  # held-out metrics and plots
 │   ├── fixtures/                 # deterministic vision fixtures
-│   └── tests/                    # ONNX/schema/audio fixture checks
+│   └── tests/                    # ONNX/manifest/metric checks
 ├── docs/                         # architecture, UI, dev record, handover
 └── .agents/                      # repository rules and engineering skills
 ```
@@ -193,11 +243,17 @@ curl --fail http://localhost:8000/api/v1/health
 curl --fail http://localhost:3000/api/health
 ```
 
+- Start page: [http://localhost:3000](http://localhost:3000)
 - API documentation: [http://localhost:8000/docs](http://localhost:8000/docs)
 - Farmer PWA: [http://localhost:3000/farmer](http://localhost:3000/farmer)
 - Processor dashboard: [http://localhost:3000/dashboard](http://localhost:3000/dashboard)
 - Passport verification: [http://localhost:3000/verify](http://localhost:3000/verify)
 - Operator sign-in: [http://localhost:3000/login](http://localhost:3000/login)
+- Project overview: [http://localhost:3000/about](http://localhost:3000/about)
+
+The backend reads the served YOLO model for passport checks from
+`VISION_MODEL_DIR`; Compose mounts `./frontend/public/models` there read-only.
+A host-run backend finds it in the repository automatically.
 
 The API health payload should report `mock_services: false` and
 `database: "connected"` for this setup. The frontend health payload should report
@@ -278,10 +334,10 @@ npm --prefix frontend test
 npm --prefix frontend run build
 ```
 
-At the 2026-11-28 handover, the verified suite comprised **84 backend tests**,
-**3 ML vision tests**, and **21 frontend Vitest tests**. The most recent recorded
-backend run was 12.27 seconds; a previous 77-test run completed in 4.04 seconds.
-Runtime varies by machine and Python version.
+Last full run (2026-12-10): **104 backend tests**, **4 ML vision tests** and
+**43 frontend Vitest tests** passed; `ruff check backend ml/vision` and the
+TypeScript check were clean. Backend tests replace the YOLO model with a stub
+except for one real-model smoke test.
 
 ## Common setup issues
 
@@ -293,4 +349,6 @@ Runtime varies by machine and Python version.
 | `alembic` or seed command fails in a script/CI shell | Use `docker compose exec -T backend ...`; `-T` disables pseudo-TTY allocation. Apply migrations before seeding. |
 | Google sign-in is disabled | Configure the same `GOOGLE_CLIENT_ID` and `NEXT_PUBLIC_GOOGLE_CLIENT_ID`, rebuild the frontend, and register the browser origin with Google. No Google account is provisioned automatically. |
 | Seed login stops working after changing `DEV_SEED_PASSWORD` | The seed command does not overwrite existing users. Use a disposable dev database and seed before first login, or perform a deliberate password reset. |
-| Farmer scans abstain on every image | Expected with the current `calibrated: false` ONNX fixture. Do not bypass the abstention; see the model roadmap in [docs/PROJECT_STATUS_AND_ROADMAP.md](docs/PROJECT_STATUS_AND_ROADMAP.md). |
+| Farmer scan abstains | The photo failed the blur/brightness gate or no kernel was found. Photograph a handful of kernels on plain paper in daylight. Abstention is intentional; do not bypass it. |
+| Passport issue returns `503 ERR_VISION_MODEL_UNAVAILABLE` | The backend cannot find `yolov11n_maize_fp32.onnx` and `manifest.json`. Check `VISION_MODEL_DIR` (Compose mounts `./frontend/public/models` at `/app/models`). |
+| Passport issue returns `ERR_NO_KERNELS_DETECTED` / `ERR_TOO_FEW_KERNELS` | The photo must show at least 5 maize kernels. The model is trained on white maize; other photos may not be recognised. |
