@@ -254,3 +254,33 @@ def test_all_64_districts_are_selectable_areas_with_bangladesh_coordinates() -> 
         assert 20.5 < area.latitude < 26.7 and 88.0 < area.longitude < 92.7, area
         assert area.smallholder_count == 0  # no unverified farm counts
         assert area.union_id in weather_coords and area.union_id in scan_coords
+
+
+def test_api_docs_hidden_in_production(monkeypatch) -> None:
+    from nacl.signing import SigningKey
+
+    from app.core.config import get_settings
+    from app.main import create_app
+
+    seed = SigningKey.generate()
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    monkeypatch.setenv("USE_MOCK_SERVICES", "false")
+    monkeypatch.setenv(
+        "MILKSHIELD_ED25519_PRIVATE_KEY_B64", base64.b64encode(bytes(seed)).decode()
+    )
+    monkeypatch.setenv(
+        "MILKSHIELD_ED25519_PUBLIC_KEY_B64",
+        base64.b64encode(bytes(seed.verify_key)).decode(),
+    )
+    get_settings.cache_clear()
+    try:
+        app = create_app()
+        paths = {getattr(route, "path", None) for route in app.routes}
+        assert {"/docs", "/redoc", "/openapi.json"}.isdisjoint(paths)
+        assert "/health" in paths
+    finally:
+        get_settings.cache_clear()
+
+
+def test_api_docs_available_in_development(client: TestClient) -> None:
+    assert client.get("/openapi.json").status_code == 200

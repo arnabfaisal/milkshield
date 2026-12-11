@@ -33,10 +33,16 @@ class HealthResponse(BaseModel):
 def create_app() -> FastAPI:
     """Construct and configure the MilkShield FastAPI application."""
     settings = get_settings()
+    # Interactive API docs are a development aid; production does not publish
+    # the endpoint catalogue.
+    expose_docs = settings.environment.lower() != "production"
     app = FastAPI(
         title="MilkShield API",
         version="0.1.0",
         description="Zero-hardware aflatoxin early-warning platform (Snap, Sense, Speak).",
+        docs_url="/docs" if expose_docs else None,
+        redoc_url="/redoc" if expose_docs else None,
+        openapi_url="/openapi.json" if expose_docs else None,
     )
     app.state.scan_rate_limiter = SlidingWindowRateLimiter(
         max_per_device=settings.scan_rate_limit_device_per_minute,
